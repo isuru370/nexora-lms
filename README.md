@@ -42,6 +42,8 @@ Demo logins after `--seed` (password is `password` for all):
 | `kasun.nexoralms.localhost/login` | `071 000 0001` (or its email once verified) |
 | `apex.nexoralms.localhost/manage` (institute admin) | `apex@nexoralms.test` or `077 000 0010` |
 | `apex.nexoralms.localhost/manage` (institute teachers) | `ruwan@nexoralms.test` / `dilini@nexoralms.test` |
+| `apex.nexoralms.localhost/manage` (assistant) | `kamal@nexoralms.test` |
+| `apex.nexoralms.localhost/login` (students) | `071 000 0001`, `071 000 0002` (brother and sister, same password: pick a name), `071 000 0003` |
 
 Create a real Super Admin with `php artisan nexora:create-super-admin`.
 
@@ -93,6 +95,16 @@ Brothers and sisters may register with the same mobile (or email). Each has thei
 Codes: only a hash is stored; they work for 5 minutes and once; 5 wrong tries end a code; one code a minute and 10 a day per mobile / email, 20 an hour per IP (`config/nexora.php`, `otp`).
 
 **SMS:** `SMS_DRIVER=log` (the default) writes each SMS, code included, to `storage/logs/laravel.log`. A real SMS provider is added later as another `App\Services\Sms\SmsSender`. Emails go through Laravel mail (`MAIL_MAILER=log` locally).
+
+## Students page (staff)
+
+`/manage/students`, for the owner and staff with the `students` permission. An institute teacher sees only students of their own classes and never their mobile numbers or emails (`User::seesStudentContacts()`).
+
+- List with search (name, student ID; mobile for owner / assistants), filter by class and "paid this month or not".
+- A student's page: details, each class with its last 6 months (paid / free / temporary access / grace / not paid, from `AccessService`), and actions per class: **free month**, **temporary access until a date** (up to 2 months ahead), **block**, add to / remove from a class. Every action goes to the audit log.
+- Owner and assistants edit name, school and grade (not the mobile: it was checked with a code). The owner can deactivate a student and make a one-time **password link** (24 hours) to send on WhatsApp.
+
+Old one-time codes are deleted every night (`model:prune`, 03:10): the server needs `php artisan schedule:work` (or a cron running `schedule:run`).
 
 ## Later (not built yet)
 

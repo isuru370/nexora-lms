@@ -93,8 +93,25 @@ Route::middleware('tenant')->group(function () {
             });
         });
 
+        // Students (owner, or staff with the "students" permission; an
+        // institute teacher sees only students of their own classes)
+        Route::middleware(['auth', 'role:teacher,assistant,instructor', 'permission:students'])->group(function () {
+            Route::get('students', [Manage\StudentController::class, 'index'])->name('students.index');
+            Route::get('students/{student}', [Manage\StudentController::class, 'show'])->name('students.show');
+            Route::put('students/{student}', [Manage\StudentController::class, 'update'])->name('students.update');
+            Route::post('students/{student}/enrol', [Manage\StudentAccessController::class, 'enrol'])->name('students.enrol');
+            Route::put('enrolments/{enrolment}/status', [Manage\StudentAccessController::class, 'status'])->name('enrolments.status');
+            Route::post('enrolments/{enrolment}/free', [Manage\StudentAccessController::class, 'free'])->name('enrolments.free');
+            Route::delete('enrolments/{enrolment}/free/{period}', [Manage\StudentAccessController::class, 'removeFree'])->name('enrolments.free.remove');
+            Route::post('enrolments/{enrolment}/override', [Manage\StudentAccessController::class, 'override'])->name('enrolments.override');
+            Route::delete('enrolments/{enrolment}/override/{override}', [Manage\StudentAccessController::class, 'revoke'])->name('enrolments.override.revoke');
+        });
+
         // Owner only
         Route::middleware(['auth', 'role:teacher'])->group(function () {
+            Route::put('students/{student}/status', [Manage\StudentController::class, 'status'])->name('students.status');
+            Route::post('students/{student}/reset-link', [Manage\StudentController::class, 'resetLink'])->name('students.reset-link');
+
             Route::get('settings', [Manage\SettingsController::class, 'edit'])->name('settings');
             Route::put('settings', [Manage\SettingsController::class, 'update'])->name('settings.update');
 
@@ -123,6 +140,12 @@ Route::middleware('tenant')->group(function () {
         Route::get('register/verify', [Student\RegisterController::class, 'verifyForm'])->name('student.register.verify');
         Route::post('register/verify', [Student\RegisterController::class, 'verify'])->middleware('throttle:20,1')->name('student.register.verify.store');
         Route::post('register/resend', [Student\RegisterController::class, 'resend'])->middleware('throttle:10,1')->name('student.register.resend');
+
+        // A "set a new password" link made by the site owner
+        Route::middleware('signed')->group(function () {
+            Route::get('set-password/{user}/{fingerprint}', [Student\PasswordController::class, 'linkForm'])->name('student.password.link');
+            Route::post('set-password/{user}/{fingerprint}', [Student\PasswordController::class, 'linkUpdate'])->name('student.password.link.update');
+        });
 
         // Forgot password: mobile / email -> code -> new password
         Route::get('forgot-password', [Student\PasswordController::class, 'request'])->name('student.password.request');

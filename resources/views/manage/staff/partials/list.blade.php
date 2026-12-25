@@ -26,6 +26,9 @@
                     @if ($person->hasPermission('lessons'))
                         <x-ui.badge>{{ $person->isInstructor() ? __('Own classes & lessons') : __('Classes & lessons') }}</x-ui.badge>
                     @endif
+                    @if ($person->hasPermission('students'))
+                        <x-ui.badge>{{ $person->isInstructor() ? __('Their students') : __('Students') }}</x-ui.badge>
+                    @endif
                     @if ($person->hasPermission('payments'))
                         <x-ui.badge color="green">{{ __('Payments') }}</x-ui.badge>
                     @endif

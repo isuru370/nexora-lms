@@ -24,12 +24,17 @@
 
     <div class="mt-6 grid gap-6 lg:grid-cols-3">
         <x-ui.card class="lg:col-span-2" :title="__('Newest students')" :padding="false">
+            @if (auth()->user()->hasPermission('students'))
+                <x-slot:actions>
+                    <a href="{{ route('manage.students.index') }}" class="text-sm font-medium text-accent-700 hover:underline">{{ __('View all') }}</a>
+                </x-slot:actions>
+            @endif
             @forelse ($latestStudents as $student)
                 <div class="flex items-center gap-4 border-b border-slate-100 px-5 py-3.5 last:border-0 sm:px-6">
                     <x-ui.avatar :initials="$student->user->initials()" size="sm" />
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-sm font-medium text-slate-900">{{ $student->user->name }}</p>
-                        <p class="truncate text-xs text-slate-500">{{ \App\Support\Phone::display($student->user->phone) }} @if ($student->grade) · {{ $student->grade }} @endif</p>
+                        <p class="truncate text-xs text-slate-500">@if (auth()->user()->seesStudentContacts()){{ \App\Support\Phone::display($student->user->phone) }} · @endif{{ $student->grade }}</p>
                     </div>
                     <x-ui.badge color="ink">{{ $student->student_code }}</x-ui.badge>
                 </div>

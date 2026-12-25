@@ -72,9 +72,20 @@ class User extends Authenticatable
      * users.permissions; the owner can always do everything.
      *
      *  lessons   classes and lessons (an institute teacher: only their own classes)
+     *  students  the Students page: free months, temporary access, block
+     *            (an institute teacher: only students of their own classes)
      *  payments  check and approve fee payments (Phase 3)
      */
-    public const PERMISSIONS = ['lessons', 'payments'];
+    public const PERMISSIONS = ['lessons', 'students', 'payments'];
+
+    /**
+     * Institute teachers do not see students' (or parents') mobile numbers
+     * and emails; the owner and assistants do.
+     */
+    public function seesStudentContacts(): bool
+    {
+        return ! $this->isInstructor();
+    }
 
     /**
      * Permission flags. The owner (and the Super Admin) can do everything.

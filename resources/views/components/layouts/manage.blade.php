@@ -22,7 +22,9 @@
         <x-ui.nav-link icon="megaphone" soon>{{ __('Announcements') }}</x-ui.nav-link>
 
         <p class="px-3 pt-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-400">{{ __('Students & money') }}</p>
-        <x-ui.nav-link icon="users" soon>{{ __('Students') }}</x-ui.nav-link>
+        @if (auth()->user()->hasPermission('students'))
+            <x-ui.nav-link :href="route('manage.students.index')" icon="users" :active="request()->routeIs('manage.students.*')">{{ __('Students') }}</x-ui.nav-link>
+        @endif
         <x-ui.nav-link icon="wallet" soon>{{ __('Payments') }}</x-ui.nav-link>
 
         <p class="px-3 pt-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-400">{{ __('Site') }}</p>

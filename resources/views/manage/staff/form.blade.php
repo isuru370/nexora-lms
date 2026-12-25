@@ -59,6 +59,9 @@
                 <x-ui.toggle name="permissions[lessons]" :checked="$member->permissions['lessons'] ?? false"
                     :label="$isTeacher ? __('Their own classes and lessons') : __('All classes and lessons')"
                     :hint="$isTeacher ? __('Create classes, add recordings and choose who can watch, for the classes you give them.') : null" />
+                <x-ui.toggle name="permissions[students]" :checked="$member->permissions['students'] ?? false"
+                    :label="$isTeacher ? __('Students of their classes') : __('Students')"
+                    :hint="$isTeacher ? __('See them (without mobile numbers), give a free month or temporary access, block.') : __('See all students, edit their details, give a free month or temporary access, block.')" />
                 <x-ui.toggle name="permissions[payments]" :checked="$member->permissions['payments'] ?? false"
                     :label="__('Check and approve payments')"
                     :hint="__('Bank slips students upload. Coming with online payments.')" />
