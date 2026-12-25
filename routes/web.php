@@ -91,6 +91,22 @@ Route::middleware('tenant')->group(function () {
                 Route::put('classes/{offering}/lessons/{lesson}', [Manage\LessonController::class, 'update'])->name('lessons.update');
                 Route::delete('classes/{offering}/lessons/{lesson}', [Manage\LessonController::class, 'destroy'])->name('lessons.destroy');
             });
+
+            // Live (Zoom) classes
+            Route::get('live', [Manage\LiveController::class, 'index'])->name('live.index');
+            Route::get('classes/{offering}/live', [Manage\LiveController::class, 'forClass'])->name('live.class');
+            Route::get('classes/{offering}/live/schedule', [Manage\LiveController::class, 'createSeries'])->name('live.series.create');
+            Route::post('classes/{offering}/live/schedule', [Manage\LiveController::class, 'storeSeries'])->name('live.series.store');
+            Route::get('classes/{offering}/live/day', [Manage\LiveController::class, 'createDay'])->name('live.day.create');
+            Route::post('classes/{offering}/live/day', [Manage\LiveController::class, 'storeDay'])->name('live.day.store');
+            Route::get('live-schedules/{series}/edit', [Manage\LiveController::class, 'editSeries'])->name('live.series.edit');
+            Route::put('live-schedules/{series}', [Manage\LiveController::class, 'updateSeries'])->name('live.series.update');
+            Route::delete('live-schedules/{series}', [Manage\LiveController::class, 'endSeries'])->name('live.series.end');
+            Route::get('live/{session}', [Manage\LiveController::class, 'show'])->name('live.show');
+            Route::get('live/{session}/edit', [Manage\LiveController::class, 'editDay'])->name('live.day.edit');
+            Route::put('live/{session}', [Manage\LiveController::class, 'updateDay'])->name('live.day.update');
+            Route::put('live/{session}/cancel', [Manage\LiveController::class, 'cancel'])->name('live.cancel');
+            Route::put('live/{session}/recording', [Manage\LiveController::class, 'recording'])->name('live.recording');
         });
 
         // Students (owner, or staff with the "students" permission; an
@@ -159,6 +175,8 @@ Route::middleware('tenant')->group(function () {
         Route::post('logout', [Student\AuthController::class, 'destroy'])->name('student.logout');
         Route::get('dashboard', Student\DashboardController::class)->name('student.dashboard');
         Route::get('my-classes', [Student\ClassesController::class, 'index'])->name('student.classes');
+        Route::get('live', [Student\LiveController::class, 'index'])->name('student.live');
+        Route::get('live/{session}/join', [Student\LiveController::class, 'join'])->middleware('throttle:20,1')->name('student.live.join');
         Route::post('classes/{offering:slug}/enrol', [Student\EnrolmentController::class, 'store'])->name('student.enrol');
     });
 });

@@ -11,6 +11,7 @@ use App\Models\Offering;
 use App\Models\PaymentPeriod;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\Live\LiveSchedule;
 use App\Services\Students\RegisterStudent;
 use App\Services\Teachers\CreateTeacher;
 use App\Support\Month;
@@ -139,6 +140,18 @@ class DatabaseSeeder extends Seeder
             $first = Offering::query()->orderBy('id')->first();
             $first?->fees()->firstOrCreate(['name' => 'Sibling discount'], ['amount' => 2000, 'sort' => 0]);
             $first?->fees()->firstOrCreate(['name' => 'Free card'], ['amount' => 0, 'sort' => 1]);
+
+            // A live schedule on the first class: every Friday 8.00 - 12.00 for two months.
+            if ($first && ! $first->liveSeries()->exists()) {
+                app(LiveSchedule::class)->createSeries($first, [
+                    'starts_on' => now()->toDateString(),
+                    'ends_on' => now()->addMonths(2)->toDateString(),
+                    'weekdays' => [5],
+                    'start_time' => '08:00',
+                    'end_time' => '12:00',
+                    'zoom_join_url' => 'https://zoom.us/j/0000000000', // demo link
+                ], User::query()->where('teacher_id', $site->id)->where('role', Role::Instructor->value)->orderBy('id')->firstOrFail());
+            }
 
             // An assistant who can see all students (but not settings).
             User::query()->firstOrCreate(

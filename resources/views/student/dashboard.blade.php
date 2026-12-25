@@ -44,8 +44,17 @@
     @endif
 
     <div class="mt-6 grid gap-4 sm:grid-cols-2">
-        <x-ui.card :title="__('Next live class')">
-            <x-ui.empty-state class="!py-6" icon="video" :title="__('No live classes yet')" :description="__('When your teacher schedules a class, it shows here with a Join button.')" />
+        <x-ui.card :title="__('Next live class')" :padding="$live->isEmpty()">
+            @forelse ($live as $item)
+                @include('student.partials.live-row', ['item' => $item])
+            @empty
+                <x-ui.empty-state class="!py-6" icon="video" :title="__('No live classes yet')" :description="__('When your teacher schedules a class, it shows here with a Join button.')" />
+            @endforelse
+            @if ($live->isNotEmpty())
+                <x-slot:actions>
+                    <a href="{{ route('student.live') }}" class="text-sm font-medium text-accent-700 hover:underline">{{ __('See all') }}</a>
+                </x-slot:actions>
+            @endif
         </x-ui.card>
 
         <x-ui.card :title="__('Continue watching')" :padding="$recent->isEmpty()">

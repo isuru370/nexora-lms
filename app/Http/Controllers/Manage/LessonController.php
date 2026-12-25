@@ -124,8 +124,10 @@ class LessonController extends Controller
     /**
      * @return array<string, string>
      */
-    public static function visibilityOptions(): array
+    public static function visibilityOptions(bool $withChosen = false): array
     {
-        return collect(LessonVisibility::cases())->mapWithKeys(fn ($v) => [$v->value => $v->label()])->all();
+        return collect(LessonVisibility::cases())
+            ->reject(fn ($v) => $v === LessonVisibility::Selected && ! $withChosen)
+            ->mapWithKeys(fn ($v) => [$v->value => $v->label()])->all();
     }
 }

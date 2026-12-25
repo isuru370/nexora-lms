@@ -1,6 +1,7 @@
 <x-layouts.manage :title="$offering->title">
     <x-slot:actions>
         <x-ui.button :href="route('manage.classes.edit', $offering)" variant="secondary" size="sm" icon="settings" class="hidden sm:inline-flex">{{ __('Edit') }}</x-ui.button>
+        <x-ui.button :href="route('manage.live.class', $offering)" variant="secondary" size="sm" icon="video">{{ __('Live classes') }}</x-ui.button>
         <x-ui.button :href="route('manage.lessons.create', $offering)" size="sm" icon="plus">{{ __('Add lessons') }}</x-ui.button>
     </x-slot:actions>
 

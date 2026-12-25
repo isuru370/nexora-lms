@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -58,6 +59,16 @@ class Lesson extends Model
     public function scopeOrdered(Builder $query): void
     {
         $query->orderByDesc('month')->orderBy('sort')->orderBy('id');
+    }
+
+    /**
+     * Who may watch, when visibility is "selected".
+     *
+     * @return BelongsToMany<Student, $this>
+     */
+    public function chosenStudents(): BelongsToMany
+    {
+        return $this->belongsToMany(Student::class, 'lesson_students');
     }
 
     /**

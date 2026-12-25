@@ -112,6 +112,18 @@ Old one-time codes are deleted every night (`model:prune`, 03:10): the server ne
 - **Class picture:** on the class form (cut to 1280 × 720), shown on class cards.
 - **Other fees:** on the class form (owner and assistants only) a class can have more fees besides its own, e.g. *Sibling discount 2,000*, *Free card 0*. A student starts on the class fee; on the Students page the owner or an assistant gives them another (`enrolments.offering_fee_id`). A fee of 0 is a **free card**: every month is open without paying. Removing a fee puts its students back on the class fee. The student sees *Your fee* on the class page.
 
+## Live classes (Zoom)
+
+Panel → **Live classes**, or a class → **Live classes**. Every teacher can do this for their own classes (the `lessons` permission).
+
+1. **New schedule**: from / to date, start / end time, days (e.g. every Friday 8.00 – 12.00 from 20 Jan to 30 Nov) and the Zoom link → one class day per date (`live_sessions`, times stored in UTC). **One day** adds a single day.
+2. **Edit schedule** changes only days that have not started; days that are over keep their attendance and recording. Days changed one by one are kept unless *Also change the days I changed one by one* is on. **Remove days still to come** ends a schedule.
+3. Students see the coming days (Live tab, dashboard). **Join Zoom** opens 15 minutes before the start, only for students whose month is open (paid, free month, free card, temporary access, grace). The Zoom link is never in a page: `/live/{id}/join` checks access, notes attendance (`live_attendances`), then redirects. Not paid: *Pay to join*.
+4. Status (worked out): **Scheduled** → **Live now** once a student joins → **Completed** when the time is over (or Zoom ends it, later) and someone joined; **Cancelled** if nobody joined or staff cancelled it (with a reason students see).
+5. After the class: **Add the recording**: an unlisted YouTube link and the students who may watch it (ticked by default: those whose month is open; *Paid for …*, *Select all*, *Clear*). It becomes a lesson of that month with visibility **Chosen students** (`lesson_students`); link and list can be changed later.
+
+Zoom links and passcodes are stored encrypted. Creating Zoom meetings automatically (Server-to-Server OAuth, per site) and Zoom webhooks (meeting ended, who really joined) come next.
+
 ## Later (not built yet)
 
 - **Payments (Phase 3):** bank slip upload and approval, by anyone with the `payments` permission.

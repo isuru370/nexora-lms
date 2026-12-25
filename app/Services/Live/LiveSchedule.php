@@ -1,0 +1,216 @@
+<?php
+
+namespace App\Services\Live;
+
+use App\Models\LiveSeries;
+use App\Models\LiveSession;
+use App\Models\Offering;
+use App\Models\User;
+use App\Support\AuditLogger;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonPeriod;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Makes and changes live class days.
+ *
+ * Changing a series only touches days that have not started yet; days that
+ * are over (with their attendance and recording) stay as they were. Days
+ * changed one by one are left alone unless asked.
+ */
+class LiveSchedule
+{
+    public const MAX_DAYS = 400;
+
+    /**
+     * @param  array{starts_on: string, ends_on: string, weekdays: list<int>, start_time: string, end_time: string, title?: ?string, zoom_join_url?: ?string, zoom_meeting_id?: ?string, zoom_passcode?: ?string}  $data
+     */
+    public function createSeries(Offering $offering, array $data, User $by): LiveSeries
+    {
+        $days = $this->dates($data);
+
+        return DB::transaction(function () use ($offering, $data, $by, $days): LiveSeries {
+            $series = $offering->liveSeries()->create([...$this->seriesFields($data), 'created_by' => $by->id]);
+
+            foreach ($days as $date) {
+                $this->makeDay($series, $date);
+            }
+
+            AuditLogger::log('live.series_created', $series, ['days' => count($days)]);
+
+            return $series;
+        });
+    }
+
+    /**
+     * New settings for the days still to come (from now on).
+     *
+     * @return array{changed: int, kept: int}
+     */
+    public function updateSeries(LiveSeries $series, array $data, bool $includeEditedAlone): array
+    {
+        $this->dates($data); // validates the range
+
+        return DB::transaction(function () use ($series, $data, $includeEditedAlone): array {
+            $series->update($this->seriesFields($data));
+            $now = CarbonImmutable::now();
+
+            $future = $series->sessions()->where('starts_at', '>', $now)->withCount('attendances')->get();
+            $kept = $future->filter(fn (LiveSession $s) => ($s->edited_alone && ! $includeEditedAlone) || $s->attendances_count > 0 || $s->lesson_id);
+            $series->sessions()->whereIn('id', $future->diff($kept)->modelKeys())->delete();
+
+            $keptDays = $kept->map(fn (LiveSession $s) => $s->local()->toDateString())->all();
+            $changed = 0;
+
+            foreach ($this->dates($data) as $date) {
+                $start = $this->at($date, $series->start_time);
+
+                if ($start->lessThanOrEqualTo($now) || in_array($date, $keptDays, true)) {
+                    continue;
+                }
+
+                $this->makeDay($series, $date);
+                $changed++;
+            }
+
+            AuditLogger::log('live.series_updated', $series, ['changed' => $changed, 'kept' => $kept->count()]);
+
+            return ['changed' => $changed, 'kept' => $kept->count()];
+        });
+    }
+
+    /**
+     * Remove the days still to come; days that are over stay.
+     */
+    public function endSeries(LiveSeries $series): int
+    {
+        $removed = $series->sessions()->where('starts_at', '>', CarbonImmutable::now())
+            ->whereDoesntHave('attendances')->whereNull('lesson_id')->delete();
+
+        AuditLogger::log('live.series_ended', $series, ['removed' => $removed]);
+
+        return $removed;
+    }
+
+    /**
+     * One day on its own (not in a series), or a change to one day.
+     *
+     * @param  array{date: string, start_time: string, end_time: string, title?: ?string, zoom_join_url?: ?string, zoom_meeting_id?: ?string, zoom_passcode?: ?string}  $data
+     */
+    public function saveDay(Offering $offering, array $data, ?LiveSession $session = null): LiveSession
+    {
+        [$start, $end] = $this->times($data['date'], $data['start_time'], $data['end_time']);
+
+        $fields = [
+            'starts_at' => $start->utc(),
+            'ends_at' => $end->utc(),
+            'title' => $data['title'] ?? null,
+            'zoom_join_url' => $data['zoom_join_url'] ?? null,
+            'zoom_meeting_id' => $data['zoom_meeting_id'] ?? null,
+            'zoom_passcode' => $data['zoom_passcode'] ?? null,
+        ];
+
+        if ($session === null) {
+            $session = $offering->liveSessions()->create($fields);
+            AuditLogger::log('live.day_added', $session);
+        } else {
+            $session->update([...$fields, 'edited_alone' => $session->live_series_id !== null]);
+            AuditLogger::log('live.day_changed', $session, array_keys($session->getChanges()));
+        }
+
+        return $session;
+    }
+
+    /**
+     * The dates of a series, checked.
+     *
+     * @return list<string> Y-m-d
+     */
+    public function dates(array $data): array
+    {
+        $from = CarbonImmutable::parse($data['starts_on']);
+        $to = CarbonImmutable::parse($data['ends_on']);
+        $this->times($data['starts_on'], $data['start_time'], $data['end_time']);
+
+        if ($to->lessThan($from)) {
+            throw ValidationException::withMessages(['ends_on' => __('The end date must be on or after the start date.')]);
+        }
+
+        if ($from->diffInDays($to) > 550) {
+            throw ValidationException::withMessages(['ends_on' => __('A schedule can be at most 18 months long.')]);
+        }
+
+        $weekdays = array_map('intval', $data['weekdays']);
+        $dates = [];
+
+        foreach (CarbonPeriod::create($from, $to) as $day) {
+            if (in_array($day->isoWeekday(), $weekdays, true)) {
+                $dates[] = $day->toDateString();
+            }
+        }
+
+        if ($dates === []) {
+            throw ValidationException::withMessages(['weekdays' => __('No class days fall between these dates.')]);
+        }
+
+        if (count($dates) > self::MAX_DAYS) {
+            throw ValidationException::withMessages(['ends_on' => __('That is more than :max class days.', ['max' => self::MAX_DAYS])]);
+        }
+
+        return $dates;
+    }
+
+    private function makeDay(LiveSeries $series, string $date): LiveSession
+    {
+        [$start, $end] = $this->times($date, $series->start_time, $series->end_time);
+
+        return $series->sessions()->create([
+            'offering_id' => $series->offering_id,
+            'starts_at' => $start->utc(),
+            'ends_at' => $end->utc(),
+            'title' => $series->title,
+            'zoom_join_url' => $series->zoom_join_url,
+            'zoom_meeting_id' => $series->zoom_meeting_id,
+            'zoom_passcode' => $series->zoom_passcode,
+        ]);
+    }
+
+    /**
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable} in Sri Lanka time
+     */
+    private function times(string $date, string $startTime, string $endTime): array
+    {
+        $start = $this->at($date, $startTime);
+        $end = $this->at($date, $endTime);
+
+        if ($end->lessThanOrEqualTo($start)) {
+            throw ValidationException::withMessages(['end_time' => __('The end time must be after the start time.')]);
+        }
+
+        return [$start, $end];
+    }
+
+    private function at(string $date, string $time): CarbonImmutable
+    {
+        return CarbonImmutable::parse(substr($date, 0, 10).' '.substr($time, 0, 5), config('nexora.display_timezone'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function seriesFields(array $data): array
+    {
+        return [
+            'starts_on' => $data['starts_on'],
+            'ends_on' => $data['ends_on'],
+            'weekdays' => array_values(array_unique(array_map('intval', $data['weekdays']))),
+            'start_time' => substr($data['start_time'], 0, 5),
+            'end_time' => substr($data['end_time'], 0, 5),
+            'title' => $data['title'] ?? null,
+            'zoom_join_url' => $data['zoom_join_url'] ?? null,
+            'zoom_meeting_id' => $data['zoom_meeting_id'] ?? null,
+            'zoom_passcode' => $data['zoom_passcode'] ?? null,
+        ];
+    }
+}

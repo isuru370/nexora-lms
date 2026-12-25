@@ -8,6 +8,7 @@ use App\Models\Enrolment;
 use App\Models\LessonView;
 use App\Models\Offering;
 use App\Models\User;
+use App\Services\Access\AccessService;
 use App\Support\CurrentStudent;
 use App\Tenancy\CurrentTeacher;
 use Illuminate\Http\Request;
@@ -36,6 +37,7 @@ class DashboardController extends Controller
                     ->whereHas('taughtOfferings', fn ($q) => $q->where('is_published', true))
                     ->orderBy('name')->get()
                 : collect(),
+            'live' => LiveController::upcoming(app(AccessService::class), 2),
             'user' => $request->user(),
             'student' => $student,
             'enrolments' => $enrolments->take(6),

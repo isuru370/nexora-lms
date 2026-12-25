@@ -28,7 +28,7 @@ class StoreLessonsRequest extends FormRequest
         return [
             'links' => ['required', 'string', 'max:5000'],
             'month' => [$offering->isClass() ? 'required' : 'nullable', 'date_format:Y-m'],
-            'visibility' => ['required', Rule::enum(LessonVisibility::class)],
+            'visibility' => ['required', Rule::enum(LessonVisibility::class)->except([LessonVisibility::Selected])],
             'available_until' => ['nullable', 'date', 'after_or_equal:today'],
             'is_published' => ['required', 'boolean'],
         ];
