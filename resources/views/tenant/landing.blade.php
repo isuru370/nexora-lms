@@ -1,12 +1,12 @@
 <x-layouts.base :title="__('Online classes')" :brand="$teacher->display_name" style="--color-brand: {{ $teacher->brandColor() }}" class="bg-white">
     <header class="absolute inset-x-0 top-0 z-10">
-        <div class="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 sm:px-8">
+        <div class="mx-auto flex h-20 max-w-6xl 2xl:max-w-7xl items-center justify-between px-5 sm:px-8">
             <x-teacher.brand :teacher="$teacher" dark />
             <div class="flex items-center gap-2">
                 @auth
                     <x-ui.button :href="route('student.dashboard')" variant="light" size="sm">{{ __('My dashboard') }}</x-ui.button>
                 @else
-                    <x-ui.button :href="route('student.login')" variant="ghost" size="sm" class="text-ink-100 hover:bg-white/10 hover:text-white">{{ __('Log in') }}</x-ui.button>
+                    <a href="{{ route('student.login') }}" class="inline-flex h-9 items-center rounded-xl px-3 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/10">{{ __('Log in') }}</a>
                     <x-ui.button :href="route('student.register')" variant="light" size="sm">{{ __('Register') }}</x-ui.button>
                 @endauth
             </div>
@@ -15,7 +15,7 @@
 
     <section class="bg-hero relative overflow-hidden">
         <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]"></div>
-        <div class="relative mx-auto max-w-6xl px-5 pt-36 pb-24 text-center sm:px-8 sm:pt-44 sm:pb-32">
+        <div class="relative mx-auto max-w-6xl 2xl:max-w-7xl px-5 pt-36 pb-24 text-center sm:px-8 sm:pt-44 sm:pb-32">
             <x-ui.avatar :src="$teacher->isInstitute() ? ($teacher->logoUrl() ?? $teacher->photoUrl()) : $teacher->photoUrl()" :initials="$teacher->initials()" :color="$teacher->brandColor()" size="xl" class="mx-auto ring-4 ring-white/20 shadow-float" />
             <h1 class="mt-6 text-4xl font-semibold tracking-tight text-white sm:text-5xl">{{ $teacher->display_name }}</h1>
             @if ($teacher->subject_line)
@@ -39,7 +39,7 @@
     </section>
 
     @if ($instructors->isNotEmpty())
-        <section class="mx-auto max-w-6xl px-5 pt-16 sm:px-8">
+        <section class="mx-auto max-w-6xl 2xl:max-w-7xl px-5 pt-16 sm:px-8">
             <h2 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Our teachers') }}</h2>
             <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($instructors as $instructor)
@@ -57,13 +57,13 @@
         </section>
     @endif
 
-    <section class="mx-auto max-w-6xl px-5 py-16 sm:px-8">
+    <section class="mx-auto max-w-6xl 2xl:max-w-7xl px-5 py-16 sm:px-8">
         <h2 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Classes') }}</h2>
 
         @forelse ($offerings as $subject => $group)
             <div class="mt-8">
                 <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{{ $subject }}</h3>
-                <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                     @foreach ($group as $offering)
                         <x-offering.card :offering="$offering" />
                     @endforeach

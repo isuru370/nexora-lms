@@ -31,7 +31,7 @@
                     @if ($offering->instructor) · {{ $offering->instructor->name }} @endif
                 </p>
             </div>
-            <div class="grid grid-cols-3 gap-6 text-sm">
+            <div class="grid grid-cols-3 gap-4 text-sm sm:gap-6 [&_p:last-child]:text-base sm:[&_p:last-child]:text-lg">
                 <div><p class="text-ink-100">{{ __('Fee') }}</p><p class="mt-0.5 text-lg font-semibold">{{ $offering->feeLabel() }}</p></div>
                 <div><p class="text-ink-100">{{ __('Lessons') }}</p><p class="mt-0.5 text-lg font-semibold">{{ $lessonsCount }}</p></div>
                 <div><p class="text-ink-100">{{ __('Students') }}</p><p class="mt-0.5 text-lg font-semibold">{{ $studentsCount }}</p></div>
