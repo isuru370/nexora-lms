@@ -53,6 +53,31 @@ class StudentAccessController extends Controller
     }
 
     /**
+     * The fee this student pays in this class: the class fee or one of the
+     * class's other fees (owner and assistants only: it is about money).
+     */
+    public function fee(Request $request, Enrolment $enrolment): RedirectResponse
+    {
+        $this->ensureManageable($enrolment);
+        abort_if($this->user()->isInstructor(), 403);
+
+        $data = $request->validate([
+            'offering_fee_id' => ['nullable', 'integer', Rule::exists('offering_fees', 'id')->where('offering_id', $enrolment->offering_id)],
+        ]);
+
+        $enrolment->update(['offering_fee_id' => $data['offering_fee_id'] ?? null]);
+        $enrolment->load('feeOption');
+        AuditLogger::log('enrolment.fee_changed', $enrolment, [
+            'fee' => $enrolment->feeOption?->name ?? 'class fee',
+            'amount' => $enrolment->feeAmount(),
+        ]);
+
+        return back()->with('status', __('Fee changed to :fee.', [
+            'fee' => $enrolment->feeOption?->label() ?? __('the class fee (:amount)', ['amount' => $enrolment->offering->feeLabel()]),
+        ]));
+    }
+
+    /**
      * Give a month free (e.g. a student who cannot pay).
      */
     public function free(Request $request, Enrolment $enrolment): RedirectResponse

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['teacher_id', 'student_id', 'offering_id', 'status', 'enrolled_at', 'access_until'])]
+#[Fillable(['teacher_id', 'student_id', 'offering_id', 'offering_fee_id', 'status', 'enrolled_at', 'access_until'])]
 class Enrolment extends Model
 {
     use BelongsToTeacher;
@@ -29,6 +29,36 @@ class Enrolment extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
+    }
+
+    /**
+     * The fee this student was given (null: the class fee).
+     *
+     * @return BelongsTo<OfferingFee, $this>
+     */
+    public function feeOption(): BelongsTo
+    {
+        return $this->belongsTo(OfferingFee::class, 'offering_fee_id');
+    }
+
+    /**
+     * What this student pays a month (or once, for a course).
+     */
+    public function feeAmount(): float
+    {
+        if ($this->offering_fee_id === null) {
+            return (float) $this->offering->fee;
+        }
+
+        return (float) ($this->feeOption?->amount ?? $this->offering->fee);
+    }
+
+    /**
+     * A free card (or a free class): every month is open without paying.
+     */
+    public function isFree(): bool
+    {
+        return $this->feeAmount() <= 0;
     }
 
     /**

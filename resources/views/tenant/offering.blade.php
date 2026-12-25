@@ -34,8 +34,16 @@
             </div>
 
             <div class="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur sm:min-w-64">
-                <p class="text-sm text-ink-100">{{ $offering->isClass() ? __('Monthly fee') : __('Course fee') }}</p>
-                <p class="mt-0.5 text-2xl font-semibold">{{ $offering->feeLabel() }}</p>
+                @if ($enrolment?->feeOption)
+                    {{-- This student was given another fee (e.g. a discount or a free card). --}}
+                    <p class="text-sm text-ink-100">{{ __('Your fee') }} · {{ $enrolment->feeOption->name }}</p>
+                    <p class="mt-0.5 text-2xl font-semibold">
+                        {{ $enrolment->feeOption->isFreeCard() ? __('Free card') : \App\Support\Money::lkr($enrolment->feeOption->amount).($offering->isClass() ? ' / '.__('month') : '') }}
+                    </p>
+                @else
+                    <p class="text-sm text-ink-100">{{ $offering->isClass() ? __('Monthly fee') : __('Course fee') }}</p>
+                    <p class="mt-0.5 text-2xl font-semibold">{{ $offering->feeLabel() }}</p>
+                @endif
 
                 <div class="mt-4">
                     @if (! auth()->check())

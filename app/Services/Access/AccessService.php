@@ -44,7 +44,7 @@ class AccessService
         return Enrolment::query()
             ->where('student_id', $student->getKey())
             ->where('offering_id', $offering->getKey())
-            ->with(['periods:id,enrolment_id,month', 'overrides'])
+            ->with(['periods:id,enrolment_id,month', 'overrides', 'feeOption'])
             ->first();
     }
 
@@ -80,8 +80,12 @@ class AccessService
             return AccessDecision::deny(AccessDecision::BLOCKED);
         }
 
-        // Enrolled-only lessons, and anything in a free class or course.
-        if ($lesson->visibility === LessonVisibility::Enrolled || (float) $offering->fee <= 0) {
+        // Enrolled-only lessons, and anything in a free class or course, or
+        // for a student with a free card.
+        $enrolment->setRelation('offering', $offering);
+        $enrolment->loadMissing('feeOption');
+
+        if ($lesson->visibility === LessonVisibility::Enrolled || $enrolment->isFree()) {
             return AccessDecision::allow();
         }
 
@@ -117,7 +121,10 @@ class AccessService
      */
     public function covers(Enrolment $enrolment, Offering $offering, string $month): bool
     {
-        if ($this->paidMonths($enrolment)->contains($month)) {
+        $enrolment->setRelation('offering', $offering);
+        $enrolment->loadMissing('feeOption');
+
+        if ($enrolment->isFree() || $this->paidMonths($enrolment)->contains($month)) {
             return true;
         }
 

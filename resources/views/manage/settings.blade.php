@@ -20,6 +20,15 @@
             </div>
         </x-ui.card>
 
+        <x-ui.card :title="__('Students\' dashboard banner')" :description="__('A wide picture at the top of every student\'s home page: a new class, a seminar, exam news.')">
+            <div class="space-y-5">
+                <x-ui.image-upload name="banner" :label="__('Banner')" shape="banner" :current="$teacher->bannerUrl()"
+                    :hint="__('1600 × 500 is best (it is cut to that shape). JPG or PNG, up to 4 MB.')" />
+                <x-ui.input name="banner_link" type="url" :label="__('Link (optional)')" :value="$teacher->banner_link"
+                    :placeholder="'https://'" :hint="__('Where the banner goes when tapped, e.g. a class page on your site.')" />
+            </div>
+        </x-ui.card>
+
         @php
             $presets = ['#dc2626', '#e11d48', '#ea580c', '#d97706', '#059669', '#0891b2', '#2563eb', '#4f46e5', '#7c3aed', '#334155'];
         @endphp

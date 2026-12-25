@@ -135,6 +135,11 @@ class DatabaseSeeder extends Seeder
                 ]);
             }
 
+            // Other fees on the first class: a discount and a free card.
+            $first = Offering::query()->orderBy('id')->first();
+            $first?->fees()->firstOrCreate(['name' => 'Sibling discount'], ['amount' => 2000, 'sort' => 0]);
+            $first?->fees()->firstOrCreate(['name' => 'Free card'], ['amount' => 0, 'sort' => 1]);
+
             // An assistant who can see all students (but not settings).
             User::query()->firstOrCreate(
                 ['teacher_id' => $site->id, 'email' => 'kamal@nexoralms.test'],

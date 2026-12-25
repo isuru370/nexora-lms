@@ -6,7 +6,14 @@
 
 @php
     $error = $errors->first($name);
-    $frame = $shape === 'circle' ? 'rounded-full' : 'rounded-2xl';
+    // circle (photo), square (logo), wide (16:9 class picture), banner (3.2:1)
+    $frame = match ($shape) {
+        'circle' => 'size-20 rounded-full',
+        'wide' => 'h-20 w-36 rounded-xl',
+        'banner' => 'h-16 w-52 rounded-xl',
+        default => 'size-20 rounded-2xl',
+    };
+    $fit = in_array($shape, ['circle', 'wide', 'banner'], true) ? 'object-cover' : 'object-contain p-1.5';
 @endphp
 
 <div {{ $attributes->merge(['class' => 'space-y-2']) }}
@@ -14,9 +21,9 @@
     <p class="text-sm font-medium text-slate-700">{{ $label }}</p>
 
     <div class="flex items-center gap-4">
-        <div class="relative grid size-20 shrink-0 place-items-center overflow-hidden bg-slate-100 ring-1 ring-slate-200 {{ $frame }}">
+        <div class="relative grid shrink-0 place-items-center overflow-hidden bg-slate-100 ring-1 ring-slate-200 {{ $frame }}">
             <template x-if="preview && ! removed">
-                <img x-bind:src="preview" alt="" class="size-full {{ $shape === 'circle' ? 'object-cover' : 'object-contain p-1.5' }}">
+                <img x-bind:src="preview" alt="" class="size-full {{ $fit }}">
             </template>
             <template x-if="! preview || removed">
                 <span class="text-xs font-medium text-slate-400">{{ $placeholder ?? __('None') }}</span>

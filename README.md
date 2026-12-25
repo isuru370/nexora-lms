@@ -106,6 +106,12 @@ Codes: only a hash is stored; they work for 5 minutes and once; 5 wrong tries en
 
 Old one-time codes are deleted every night (`model:prune`, 03:10): the server needs `php artisan schedule:work` (or a cron running `schedule:run`).
 
+## Banner, class pictures, other fees
+
+- **Banner:** Settings → *Students' dashboard banner* (cut to 1600 × 500) with an optional link; shown at the top of every student's home page. Institute sites also show **Our teachers** there (teachers with a published class); a teacher opens *My classes* filtered to that teacher.
+- **Class picture:** on the class form (cut to 1280 × 720), shown on class cards.
+- **Other fees:** on the class form (owner and assistants only) a class can have more fees besides its own, e.g. *Sibling discount 2,000*, *Free card 0*. A student starts on the class fee; on the Students page the owner or an assistant gives them another (`enrolments.offering_fee_id`). A fee of 0 is a **free card**: every month is open without paying. Removing a fee puts its students back on the class fee. The student sees *Your fee* on the class page.
+
 ## Later (not built yet)
 
 - **Payments (Phase 3):** bank slip upload and approval, by anyone with the `payments` permission.

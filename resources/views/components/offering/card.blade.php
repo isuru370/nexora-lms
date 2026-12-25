@@ -1,8 +1,13 @@
 @props(['offering', 'href' => null])
 
 <a href="{{ $href ?? route('tenant.offerings.show', $offering) }}" {{ $attributes->merge(['class' => 'group flex flex-col overflow-hidden rounded-2xl bg-white shadow-card ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:shadow-float']) }}>
-    <div class="bg-hero relative flex h-28 items-end p-4">
-        <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_75%)]"></div>
+    <div class="bg-hero relative flex aspect-[16/9] max-h-44 w-full items-end overflow-hidden p-4">
+        @if ($offering->coverUrl())
+            <img src="{{ $offering->coverUrl() }}" alt="" loading="lazy" class="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-[1.03]">
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-black/0 to-black/0"></div>
+        @else
+            <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_75%)]"></div>
+        @endif
         <x-ui.badge class="relative bg-white/15 text-white ring-white/25">
             <x-ui.icon :name="$offering->isClass() ? 'calendar' : 'book'" class="size-3.5" /> {{ $offering->type->label() }}
         </x-ui.badge>

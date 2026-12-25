@@ -100,6 +100,7 @@ Route::middleware('tenant')->group(function () {
             Route::get('students/{student}', [Manage\StudentController::class, 'show'])->name('students.show');
             Route::put('students/{student}', [Manage\StudentController::class, 'update'])->name('students.update');
             Route::post('students/{student}/enrol', [Manage\StudentAccessController::class, 'enrol'])->name('students.enrol');
+            Route::put('enrolments/{enrolment}/fee', [Manage\StudentAccessController::class, 'fee'])->name('enrolments.fee');
             Route::put('enrolments/{enrolment}/status', [Manage\StudentAccessController::class, 'status'])->name('enrolments.status');
             Route::post('enrolments/{enrolment}/free', [Manage\StudentAccessController::class, 'free'])->name('enrolments.free');
             Route::delete('enrolments/{enrolment}/free/{period}', [Manage\StudentAccessController::class, 'removeFree'])->name('enrolments.free.remove');

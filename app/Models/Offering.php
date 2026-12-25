@@ -74,6 +74,21 @@ class Offering extends Model
     }
 
     /**
+     * Other fees of this class (the class fee itself is offerings.fee).
+     *
+     * @return HasMany<OfferingFee, $this>
+     */
+    public function fees(): HasMany
+    {
+        return $this->hasMany(OfferingFee::class)->orderBy('sort')->orderBy('id');
+    }
+
+    public function coverUrl(): ?string
+    {
+        return $this->cover_path ? asset('storage/'.$this->cover_path) : null;
+    }
+
+    /**
      * @return HasMany<Lesson, $this>
      */
     public function lessons(): HasMany

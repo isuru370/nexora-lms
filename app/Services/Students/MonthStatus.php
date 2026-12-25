@@ -28,6 +28,8 @@ class MonthStatus
 
     public const UNPAID = 'unpaid';
 
+    public const FREE_CARD = 'free_card'; // a free card (or a free class)
+
     public const SHOW_MONTHS = 6;
 
     public function __construct(private AccessService $access) {}
@@ -60,6 +62,10 @@ class MonthStatus
      */
     public function status(Enrolment $enrolment, string $month): array
     {
+        if ($enrolment->isFree()) {
+            return ['month' => $month, 'status' => self::FREE_CARD, 'period' => null];
+        }
+
         /** @var PaymentPeriod|null $period */
         $period = $enrolment->periods->firstWhere('month', $month);
 

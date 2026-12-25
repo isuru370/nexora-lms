@@ -6,7 +6,7 @@
 
 <x-layouts.manage :title="$editing ? __('Edit :title', ['title' => $offering->title]) : __('New class')">
     <form method="POST" action="{{ $editing ? route('manage.classes.update', $offering) : route('manage.classes.store') }}"
-          class="mx-auto max-w-3xl space-y-6" x-data="{ type: @js($type) }">
+          enctype="multipart/form-data" class="mx-auto max-w-3xl space-y-6" x-data="{ type: @js($type) }">
         @csrf
         @if ($editing)
             @method('PUT')
@@ -62,12 +62,15 @@
                 <div class="grid gap-5 sm:grid-cols-2">
                     <div>
                         <x-ui.input name="fee" type="text" inputmode="decimal" :label="__('Fee')" prefix="LKR" :value="$offering->fee !== null ? rtrim(rtrim((string) $offering->fee, '0'), '.') : ''" required />
-                        <p class="mt-1.5 text-sm text-slate-500" x-text="type === 'class' ? @js(__('Charged every month.')) : @js(__('Charged once.'))"></p>
+                        <p class="mt-1.5 text-sm text-slate-500" x-text="type === 'class' ? @js(__('Every student pays this, unless you give them another fee below.')) : @js(__('Charged once.'))"></p>
                     </div>
                     <div x-show="type === 'course'" x-cloak>
                         <x-ui.input name="access_days" type="number" min="1" :label="__('Access for (days)')" :value="$offering->access_days" :hint="__('Leave empty for lifetime access.')" />
                     </div>
                 </div>
+
+                <x-ui.image-upload name="cover" :label="__('Class picture')" shape="wide" :current="$offering->coverUrl()"
+                    :hint="__('Shown on the class card. 1280 × 720 (16:9) is best. JPG or PNG, up to 4 MB.')" />
 
                 <x-ui.textarea name="description" :label="__('Description')" :value="$offering->description" :max="2000" rows="4"
                     :placeholder="__('What students will learn, class times, what is included…')" />
@@ -78,6 +81,41 @@
                 </div>
             </div>
         </x-ui.card>
+
+        @if (! auth()->user()->isInstructor())
+            @php
+                $feeRows = old('fees', $offering->exists
+                    ? $offering->fees->map(fn ($f) => ['id' => $f->id, 'name' => $f->name, 'amount' => rtrim(rtrim((string) $f->amount, '0'), '.')])->all()
+                    : []);
+            @endphp
+            <x-ui.card :title="__('Other fees')"
+                :description="__('E.g. Sibling discount, Scholarship, or a Free card (amount 0). On the Students page you give a student one of these instead of the class fee.')">
+                <div x-data="{ rows: @js(array_values($feeRows)) }" class="space-y-3">
+                    <input type="hidden" name="fees_sent" value="1">
+                    <template x-for="(row, i) in rows" :key="i">
+                        <div class="grid grid-cols-[1fr_9rem_auto] items-start gap-2">
+                            <input type="hidden" x-bind:name="`fees[${i}][id]`" x-bind:value="row.id ?? ''">
+                            <input type="text" x-bind:name="`fees[${i}][name]`" x-model="row.name" maxlength="60" required
+                                placeholder="{{ __('Name, e.g. Sibling discount') }}" aria-label="{{ __('Fee name') }}"
+                                class="block h-11 w-full rounded-xl border-0 bg-white px-3.5 text-sm text-slate-900 shadow-sm ring-1 ring-inset ring-slate-200 focus:ring-2 focus:ring-accent-500">
+                            <div class="flex h-11 items-center rounded-xl bg-white shadow-sm ring-1 ring-inset ring-slate-200 focus-within:ring-2 focus-within:ring-accent-500">
+                                <span class="pl-3 text-xs text-slate-400">LKR</span>
+                                <input type="text" inputmode="decimal" x-bind:name="`fees[${i}][amount]`" x-model="row.amount" required
+                                    aria-label="{{ __('Amount') }}" placeholder="0"
+                                    class="block h-full w-full rounded-xl border-0 bg-transparent px-2 text-sm text-slate-900 focus:ring-0">
+                            </div>
+                            <button type="button" x-on:click="rows.splice(i, 1)" class="grid size-11 place-items-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-red-600" title="{{ __('Remove') }}">
+                                <x-ui.icon name="x" class="size-4" />
+                            </button>
+                            <p x-show="row.amount !== '' && Number(String(row.amount).replace(/,/g, '')) === 0" class="col-span-3 -mt-1 text-xs text-emerald-700">{{ __('Free card: every month open without paying.') }}</p>
+                        </div>
+                    </template>
+                    @error('fees.*') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                    <x-ui.button type="button" variant="secondary" size="sm" icon="plus" x-on:click="rows.push({ id: null, name: '', amount: '' })">{{ __('Add a fee') }}</x-ui.button>
+                    <p class="text-xs text-slate-500">{{ __('Removing a fee puts its students back on the class fee.') }}</p>
+                </div>
+            </x-ui.card>
+        @endif
 
         <div x-show="type === 'class'" x-cloak>
             <x-ui.card :title="__('Access settings')" :description="__('You decide what students can watch. You can change this any time.')">
