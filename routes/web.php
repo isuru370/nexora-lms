@@ -114,8 +114,21 @@ Route::middleware('tenant')->group(function () {
     Route::middleware('guest')->group(function () {
         Route::get('login', [Student\AuthController::class, 'create'])->name('student.login');
         Route::post('login', [Student\AuthController::class, 'store'])->name('student.login.store');
-        Route::get('register', [Student\AuthController::class, 'showRegister'])->name('student.register');
-        Route::post('register', [Student\AuthController::class, 'register'])->name('student.register.store');
+        Route::get('login/choose', [Student\AuthController::class, 'chooseForm'])->name('student.login.choose');
+        Route::post('login/choose', [Student\AuthController::class, 'choose'])->name('student.login.choose.store');
+
+        // Register: details -> code(s) -> account
+        Route::get('register', [Student\RegisterController::class, 'create'])->name('student.register');
+        Route::post('register', [Student\RegisterController::class, 'store'])->middleware('throttle:10,1')->name('student.register.store');
+        Route::get('register/verify', [Student\RegisterController::class, 'verifyForm'])->name('student.register.verify');
+        Route::post('register/verify', [Student\RegisterController::class, 'verify'])->middleware('throttle:20,1')->name('student.register.verify.store');
+        Route::post('register/resend', [Student\RegisterController::class, 'resend'])->middleware('throttle:10,1')->name('student.register.resend');
+
+        // Forgot password: mobile / email -> code -> new password
+        Route::get('forgot-password', [Student\PasswordController::class, 'request'])->name('student.password.request');
+        Route::post('forgot-password', [Student\PasswordController::class, 'send'])->middleware('throttle:10,1')->name('student.password.send');
+        Route::get('reset-password', [Student\PasswordController::class, 'resetForm'])->name('student.password.reset');
+        Route::post('reset-password', [Student\PasswordController::class, 'update'])->middleware('throttle:20,1')->name('student.password.update');
     });
 
     Route::middleware(['auth', 'role:student'])->group(function () {

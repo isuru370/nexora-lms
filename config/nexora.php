@@ -44,4 +44,26 @@ return [
 
     'trial_days' => 30,
 
+    /*
+    |--------------------------------------------------------------------------
+    | SMS and one-time codes
+    |--------------------------------------------------------------------------
+    |
+    | sms.driver: "log" writes messages to storage/logs/laravel.log (no SMS
+    | provider yet). A provider is added later as another SmsSender.
+    |
+    */
+
+    'sms' => [
+        'driver' => env('SMS_DRIVER', 'log'),
+    ],
+
+    'otp' => [
+        'length' => 6,
+        'minutes' => 5,          // a code works for 5 minutes
+        'max_attempts' => 5,     // wrong tries before a new code is needed
+        'resend_seconds' => 60,  // one code per minute per mobile / email
+        'daily_limit' => 10,     // codes per mobile / email per day
+    ],
+
 ];

@@ -38,7 +38,15 @@ class LoginService
             ]);
         }
 
-        if (! Auth::attempt([$field => $value, 'password' => $password], $remember)) {
+        // Only users with one of these roles: a student may share a mobile
+        // with a teacher or the owner on the same site.
+        $credentials = [
+            $field => $value,
+            'role' => array_map(fn (Role $role) => $role->value, $roles),
+            'password' => $password,
+        ];
+
+        if (! Auth::attempt($credentials, $remember)) {
             $this->fail($key, $field);
         }
 

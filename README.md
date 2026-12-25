@@ -39,7 +39,7 @@ Demo logins after `--seed` (password is `password` for all):
 | `app.nexoralms.localhost/admin` | `admin@nexoralms.test` |
 | `kasun.nexoralms.localhost/manage` | `kasun@nexoralms.test` or `077 000 0001` |
 | `nimal.nexoralms.localhost/manage` | `nimal@nexoralms.test` or `077 000 0002` |
-| `kasun.nexoralms.localhost/login` | `071 000 0001` |
+| `kasun.nexoralms.localhost/login` | `071 000 0001` (or its email once verified) |
 | `apex.nexoralms.localhost/manage` (institute admin) | `apex@nexoralms.test` or `077 000 0010` |
 | `apex.nexoralms.localhost/manage` (institute teachers) | `ruwan@nexoralms.test` / `dilini@nexoralms.test` |
 
@@ -81,6 +81,18 @@ A site (`teachers` table, `kind` column) is either:
 The owner adds teachers and assistants at **Teachers & staff** (`/manage/staff`). Each gets an email (and a link the owner can send on WhatsApp) to accept and set a password; nothing happens until they open it. If the same email or mobile already teaches on NexoraLMS, an empty subject line, bio and photo are copied from there; nothing else from that site is shared, and another institute's name is never shown.
 
 An institute teacher sees and manages only the classes given to them (`offerings.instructor_id`); another teacher's class answers 404. What each teacher or assistant may do is set per person (`users.permissions`: `lessons`, `payments`). The `nexora_*` columns are for the Nexora connector and stay empty until then.
+
+## Student registration and login
+
+1. The student fills in name, **mobile** (required), **email** (optional), school, grade and password.
+2. A 6-digit code goes to the mobile, and one to the email if given. The account is made only when the code(s) are right (`phone_verified_at`, `email_verified_at`).
+3. Login: mobile number **or verified email**, and password.
+
+Brothers and sisters may register with the same mobile (or email). Each has their own password, so the password says who logs in; if two of them use the same password, they pick their name. "Forgot password?" sends a code to the mobile or verified email, then asks whose password when the number is shared.
+
+Codes: only a hash is stored; they work for 5 minutes and once; 5 wrong tries end a code; one code a minute and 10 a day per mobile / email, 20 an hour per IP (`config/nexora.php`, `otp`).
+
+**SMS:** `SMS_DRIVER=log` (the default) writes each SMS, code included, to `storage/logs/laravel.log`. A real SMS provider is added later as another `App\Services\Sms\SmsSender`. Emails go through Laravel mail (`MAIL_MAILER=log` locally).
 
 ## Later (not built yet)
 

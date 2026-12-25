@@ -9,7 +9,10 @@
         @csrf
 
         <x-ui.input name="name" :label="__('Full name')" autocomplete="name" required autofocus />
-        <x-ui.input name="phone" type="tel" :label="__('Mobile number')" placeholder="077 123 4567" inputmode="tel" autocomplete="tel" :hint="__('You will log in with this number.')" required />
+        <x-ui.input name="phone" type="tel" :label="__('Mobile number')" placeholder="077 123 4567" inputmode="tel" autocomplete="tel"
+            :hint="__('We send a code to this number. A brother or sister may use the same number.')" required />
+        <x-ui.input name="email" type="email" :label="__('Email')" autocomplete="email"
+            :hint="__('Optional. If you add one, we send a code to check it, and you can log in with it too.')" />
 
         <div class="grid gap-5 sm:grid-cols-2">
             <x-ui.input name="school" :label="__('School')" :hint="__('Optional')" />
@@ -19,7 +22,7 @@
         <x-ui.input name="password" type="password" :label="__('Password')" :hint="__('At least 8 characters.')" autocomplete="new-password" required />
         <x-ui.input name="password_confirmation" type="password" :label="__('Confirm password')" autocomplete="new-password" required />
 
-        <x-ui.button variant="brand" block size="lg">{{ __('Create account') }}</x-ui.button>
+        <x-ui.button variant="brand" block size="lg">{{ __('Continue') }}</x-ui.button>
     </form>
 
     <x-slot:footer>
