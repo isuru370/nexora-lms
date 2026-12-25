@@ -38,6 +38,8 @@ class StaffRequest extends FormRequest
 
         $unique = fn (string $column) => Rule::unique('users', $column)
             ->where('teacher_id', $siteId)
+            ->whereIn('role', Role::panelValues()) // students may share a parent's number
+            ->whereNull('deleted_at')
             ->ignore($editing?->getKey());
 
         return [

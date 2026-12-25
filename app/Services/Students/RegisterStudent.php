@@ -17,7 +17,7 @@ class RegisterStudent
     public function __construct(private CurrentTeacher $current) {}
 
     /**
-     * @param  array{name: string, phone: string, password: string, email?: ?string, school?: ?string, grade?: ?string}  $data
+     * @param  array{name: string, phone: string, password: string, email?: ?string, school?: ?string, grade?: ?string, phone_verified?: bool, email_verified?: bool}  $data
      */
     public function handle(array $data): User
     {
@@ -32,6 +32,11 @@ class RegisterStudent
                 'email' => $data['email'] ?? null,
                 'password' => $data['password'],
             ]);
+
+            $user->forceFill([
+                'phone_verified_at' => ($data['phone_verified'] ?? false) ? now() : null,
+                'email_verified_at' => ($data['email_verified'] ?? false) && $user->email ? now() : null,
+            ])->save();
 
             Student::create([
                 'user_id' => $user->id,

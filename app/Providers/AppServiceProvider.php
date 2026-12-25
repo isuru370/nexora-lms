@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\Sms\LogSmsSender;
+use App\Services\Sms\SmsSender;
 use App\Tenancy\CurrentTeacher;
 use App\Tenancy\TenantUserProvider;
 use Illuminate\Database\Eloquent\Model;
@@ -17,6 +19,11 @@ class AppServiceProvider extends ServiceProvider
     {
         // One instance per request / job.
         $this->app->scoped(CurrentTeacher::class);
+
+        // Only "log" for now; an SMS provider is added here later.
+        $this->app->bind(SmsSender::class, fn () => match (config('nexora.sms.driver')) {
+            default => new LogSmsSender,
+        });
     }
 
     /**

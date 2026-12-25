@@ -84,7 +84,7 @@ class TenantIsolationTest extends TestCase
         $this->post($this->tenantUrl('nimal', 'login'), [
             'phone' => '0710000001',
             'password' => 'password',
-        ])->assertSessionHasErrors('phone');
+        ])->assertSessionHasErrors('login');
 
         $this->assertGuest();
     }

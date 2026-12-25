@@ -6,8 +6,10 @@ use App\Enums\Role;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\Sms\SmsSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\BuildsTenant;
+use Tests\Fakes\FakeSms;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -25,6 +27,9 @@ class AuthTest extends TestCase
 
     public function test_student_can_register_and_gets_a_student_code(): void
     {
+        $sms = new FakeSms;
+        $this->app->instance(SmsSender::class, $sms);
+
         $this->post($this->tenantUrl('kasun', 'register'), [
             'name' => 'Amaya Silva',
             'phone' => '071 234 5678',
@@ -32,12 +37,16 @@ class AuthTest extends TestCase
             'grade' => '2027 A/L',
             'password' => 'secret-pass',
             'password_confirmation' => 'secret-pass',
-        ])->assertRedirect($this->tenantUrl('kasun', 'dashboard'));
+        ])->assertRedirect($this->tenantUrl('kasun', 'register/verify'));
+
+        $this->post($this->tenantUrl('kasun', 'register/verify'), ['phone_code' => $sms->lastCodeFor('+94712345678')])
+            ->assertRedirect($this->tenantUrl('kasun', 'dashboard'));
 
         $user = User::query()->where('phone', '+94712345678')->firstOrFail();
 
         $this->assertSame($this->kasun->id, $user->teacher_id);
         $this->assertSame(Role::Student, $user->role);
+        $this->assertNotNull($user->phone_verified_at);
         $this->assertAuthenticatedAs($user);
         $this->assertSame('KAS-00001', Teacher::withoutTenancy(fn () => Student::query()->where('user_id', $user->id)->value('student_code')));
     }
@@ -52,18 +61,6 @@ class AuthTest extends TestCase
 
         $this->assertEqualsCanonicalizing(['KAS-00001', 'KAS-00002'], $this->studentsAs($this->kasun)->pluck('student_code')->all());
         $this->assertSame(['NIM-00001'], $this->studentsAs($nimal)->pluck('student_code')->all());
-    }
-
-    public function test_registering_the_same_phone_twice_on_one_site_fails(): void
-    {
-        $this->makeStudent($this->kasun, '+94712345678');
-
-        $this->post($this->tenantUrl('kasun', 'register'), [
-            'name' => 'Someone Else',
-            'phone' => '0712345678',
-            'password' => 'secret-pass',
-            'password_confirmation' => 'secret-pass',
-        ])->assertSessionHasErrors('phone');
     }
 
     public function test_student_can_log_in_with_any_phone_format(): void
@@ -85,7 +82,7 @@ class AuthTest extends TestCase
         $this->post($this->tenantUrl('kasun', 'login'), [
             'phone' => '0712345678',
             'password' => 'wrong',
-        ])->assertSessionHasErrors('phone');
+        ])->assertSessionHasErrors('login');
 
         $this->assertGuest();
     }
@@ -99,7 +96,7 @@ class AuthTest extends TestCase
         }
 
         $this->post($this->tenantUrl('kasun', 'login'), ['phone' => '0712345678', 'password' => 'password'])
-            ->assertSessionHasErrors('phone');
+            ->assertSessionHasErrors('login');
 
         $this->assertGuest();
     }
@@ -159,7 +156,7 @@ class AuthTest extends TestCase
         $this->post($this->tenantUrl('kasun', 'login'), [
             'phone' => '0712345678',
             'password' => 'password',
-        ])->assertSessionHasErrors('phone');
+        ])->assertSessionHasErrors('login');
 
         $this->assertGuest();
     }
