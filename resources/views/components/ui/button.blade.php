@@ -32,14 +32,20 @@
     <a href="{{ $href }}" {{ $attributes->merge(['class' => $classes]) }}>
         @if ($icon)
             <x-ui.icon :name="$icon" class="size-4" />
+            {{-- A page header on a phone shows only the icon (the text stays for screen readers). --}}
+            <span class="btn-label">{{ $slot }}</span>
+        @else
+            {{ $slot }}
         @endif
-        {{ $slot }}
     </a>
 @else
     <button type="{{ $type }}" {{ $attributes->merge(['class' => $classes]) }}>
         @if ($icon)
             <x-ui.icon :name="$icon" class="size-4" />
+            {{-- A page header on a phone shows only the icon (the text stays for screen readers). --}}
+            <span class="btn-label">{{ $slot }}</span>
+        @else
+            {{ $slot }}
         @endif
-        {{ $slot }}
     </button>
 @endif

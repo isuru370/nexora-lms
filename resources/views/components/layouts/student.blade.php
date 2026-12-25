@@ -19,7 +19,7 @@
 <x-layouts.base :title="$title" :brand="$teacher->display_name" style="--color-brand: {{ $teacher->brandColor() }}">
     <div @class(['min-h-full', 'pb-20 sm:pb-0' => $user])>
         <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur">
-            <div class="mx-auto flex h-16 max-w-5xl items-center gap-4 px-4 sm:px-6">
+            <div class="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6 lg:px-8 2xl:max-w-7xl">
                 <a href="{{ $user ? route('student.dashboard') : route('tenant.home') }}" class="min-w-0">
                     <x-teacher.brand :teacher="$teacher" />
                 </a>
@@ -71,7 +71,7 @@
             </div>
         </header>
 
-        <main class="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+        <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 2xl:max-w-7xl">
             <x-ui.flash class="mb-6" />
             {{ $slot }}
         </main>

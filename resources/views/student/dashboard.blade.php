@@ -48,7 +48,7 @@
             <x-ui.empty-state icon="book" :title="__('You have not joined a class yet')" :description="__('Pick one of the classes below and tap Join class.')" />
         </x-ui.card>
     @else
-        <div class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             @foreach ($enrolments as $enrolment)
                 <x-offering.card :offering="$enrolment->offering" />
             @endforeach

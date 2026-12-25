@@ -12,7 +12,7 @@
             <x-ui.empty-state icon="book" :title="__('No other classes right now')" :description="__('New classes from your teacher will show up here.')" />
         </x-ui.card>
     @else
-        <div class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             @foreach ($available as $offering)
                 <x-offering.card :offering="$offering" />
             @endforeach

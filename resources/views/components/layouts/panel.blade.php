@@ -52,7 +52,7 @@
                     <h1 class="truncate text-lg font-semibold text-slate-900">{{ $title }}</h1>
                 </div>
                 @isset($actions)
-                    <div class="flex items-center gap-2">{{ $actions }}</div>
+                    <div class="flex shrink-0 items-center gap-2 max-sm:[&_.btn-label]:sr-only">{{ $actions }}</div>
                 @endisset
             </header>
 

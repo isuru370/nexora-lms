@@ -3,7 +3,7 @@
         <x-ui.icon name="arrow-right" class="size-4 rotate-180" /> {{ $offering->title }}
     </a>
 
-    <div class="mt-4 grid gap-6 lg:grid-cols-[1fr_18rem]">
+    <div class="mt-4 grid gap-6 lg:grid-cols-[1fr_18rem] 2xl:grid-cols-[1fr_22rem]">
         <div>
             {{-- Player + moving watermark. Our own fullscreen keeps the watermark visible. --}}
             <div x-data="lessonPlayer()" x-ref="frame" class="group relative aspect-video overflow-hidden rounded-2xl bg-black shadow-float">

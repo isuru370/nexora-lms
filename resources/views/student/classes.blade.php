@@ -8,7 +8,7 @@
             <x-ui.empty-state icon="book" :title="__('You have not joined a class yet')" :description="__('Pick one of the classes below and tap Join class.')" />
         </x-ui.card>
     @else
-        <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             @foreach ($enrolments as $enrolment)
                 <x-offering.card :offering="$enrolment->offering">
                     <p class="mt-2 text-xs text-slate-500">{{ trans_choice('{0} No lessons yet|{1} 1 lesson|[2,*] :count lessons', $enrolment->offering->lessons_count, ['count' => $enrolment->offering->lessons_count]) }}</p>
