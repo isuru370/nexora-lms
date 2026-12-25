@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -12,6 +14,18 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['teacher_id', 'channel', 'destination', 'purpose', 'code_hash', 'attempts', 'expires_at', 'used_at'])]
 class VerificationCode extends Model
 {
+    use MassPrunable;
+
+    /**
+     * Codes older than 7 days are deleted every day (model:prune).
+     *
+     * @return Builder<self>
+     */
+    public function prunable(): Builder
+    {
+        return static::query()->where('created_at', '<', now()->subDays(7));
+    }
+
     public const SMS = 'sms';
 
     public const EMAIL = 'email';

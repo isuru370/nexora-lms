@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Student;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\VerificationCode;
 use App\Services\Auth\OtpService;
+use App\Services\Auth\PasswordLinks;
 use App\Services\Auth\StudentLogin;
 use App\Support\AuditLogger;
 use App\Support\Phone;
@@ -13,6 +15,7 @@ use App\Tenancy\CurrentTeacher;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
@@ -119,6 +122,42 @@ class PasswordController extends Controller
         $request->session()->regenerate();
 
         return redirect()->route('student.dashboard')->with('status', __('Password changed. Welcome back, :name!', ['name' => $user->name]));
+    }
+
+    /**
+     * A link from the site owner (signed, 24 hours, works once).
+     */
+    public function linkForm(Request $request, User $user, string $fingerprint, PasswordLinks $links): View
+    {
+        $this->guardLink($user, $fingerprint, $links);
+
+        return view('student.auth.set-password', ['user' => $user, 'action' => $request->fullUrl()]);
+    }
+
+    public function linkUpdate(Request $request, User $user, string $fingerprint, PasswordLinks $links): RedirectResponse
+    {
+        $this->guardLink($user, $fingerprint, $links);
+
+        $data = $request->validate(['password' => ['required', 'confirmed', Password::min(8)]]);
+        $user->forceFill(['password' => $data['password'], 'remember_token' => null])->save();
+        AuditLogger::log('student.password_set', $user);
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->route('student.dashboard')->with('status', __('Password saved. Welcome back, :name!', ['name' => $user->name]));
+    }
+
+    private function guardLink(User $user, string $fingerprint, PasswordLinks $links): void
+    {
+        $ok = $user->teacher_id === $this->current->id()
+            && $user->hasRole(Role::Student)
+            && $user->isActive()
+            && $links->stillValid($user, $fingerprint);
+
+        if (! $ok) {
+            throw new InvalidSignatureException;
+        }
     }
 
     /**

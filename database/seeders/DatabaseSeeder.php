@@ -2,14 +2,18 @@
 
 namespace Database\Seeders;
 
+use App\Enums\EnrolmentStatus;
 use App\Enums\OfferingType;
 use App\Enums\Role;
 use App\Enums\SiteKind;
+use App\Models\Enrolment;
 use App\Models\Offering;
+use App\Models\PaymentPeriod;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\Students\RegisterStudent;
 use App\Services\Teachers\CreateTeacher;
+use App\Support\Month;
 use App\Tenancy\CurrentTeacher;
 use Illuminate\Database\Seeder;
 
@@ -24,7 +28,8 @@ use Illuminate\Database\Seeder;
  *   Institute    apex.<base>/manage        apex@nexoralms.test or 077 000 0010 (admin)
  *   Inst. teacher apex.<base>/manage       ruwan@nexoralms.test or 077 000 0011
  *   Inst. teacher apex.<base>/manage       dilini@nexoralms.test or 077 000 0012
- *   Student      apex.<base>/login         071 000 0001
+ *   Assistant    apex.<base>/manage        kamal@nexoralms.test or 077 000 0013
+ *   Students     apex.<base>/login         071 000 0001, 071 000 0002 (brother and sister), 071 000 0003
  */
 class DatabaseSeeder extends Seeder
 {
@@ -115,7 +120,7 @@ class DatabaseSeeder extends Seeder
                         'phone' => $data['phone'],
                         'subject_line' => 'A/L '.$data['subject'],
                         'password' => 'password',
-                        'permissions' => ['lessons' => true, 'payments' => $i === 0],
+                        'permissions' => ['lessons' => true, 'students' => true, 'payments' => $i === 0],
                     ],
                 );
 
@@ -130,8 +135,39 @@ class DatabaseSeeder extends Seeder
                 ]);
             }
 
-            if (! User::query()->where('teacher_id', $site->id)->where('phone', '+94710000001')->exists()) {
-                $registerStudent->handle(['name' => 'Demo Student', 'phone' => '+94710000001', 'password' => 'password', 'grade' => '2027 A/L']);
+            // An assistant who can see all students (but not settings).
+            User::query()->firstOrCreate(
+                ['teacher_id' => $site->id, 'email' => 'kamal@nexoralms.test'],
+                ['role' => Role::Assistant, 'name' => 'Kamal Assistant', 'phone' => '+94770000013', 'password' => 'password',
+                    'permissions' => ['lessons' => true, 'students' => true, 'payments' => true]],
+            );
+
+            // A few students in the two classes; one paid this month, one with a free month.
+            $classes = Offering::query()->orderBy('id')->get();
+            $students = [
+                ['Demo Student', '+94710000001', [0, 1], 'paid'],
+                ['Amaya Silva', '+94710000002', [0], 'free'],
+                ['Kavindu Silva', '+94710000002', [1], null],   // same mobile as his sister
+                ['Nethmi Perera', '+94710000003', [0], null],
+            ];
+
+            foreach ($students as [$name, $phone, $in, $month]) {
+                $user = User::query()->where('teacher_id', $site->id)->where('name', $name)->first()
+                    ?? $registerStudent->handle(['name' => $name, 'phone' => $phone, 'password' => 'password', 'grade' => '2027 A/L', 'phone_verified' => true]);
+
+                foreach ($in as $i) {
+                    $enrolment = Enrolment::query()->firstOrCreate(
+                        ['student_id' => $user->student->id, 'offering_id' => $classes[$i]->id],
+                        ['status' => EnrolmentStatus::Active, 'enrolled_at' => now()],
+                    );
+
+                    if ($month && $i === $in[0]) {
+                        PaymentPeriod::query()->firstOrCreate(
+                            ['enrolment_id' => $enrolment->id, 'month' => Month::current()],
+                            ['source' => $month === 'free' ? PaymentPeriod::SOURCE_FREE : PaymentPeriod::SOURCE_MANUAL],
+                        );
+                    }
+                }
             }
         });
     }

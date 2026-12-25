@@ -2,7 +2,9 @@
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Models\VerificationCode;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
 
 use function Laravel\Prompts\password;
@@ -36,3 +38,6 @@ Artisan::command('nexora:create-super-admin', function () {
 
     return 0;
 })->purpose('Create a NexoraLMS Super Admin');
+
+// Old one-time codes (SMS / email) are deleted every night.
+Schedule::command('model:prune', ['--model' => [VerificationCode::class]])->dailyAt('03:10');

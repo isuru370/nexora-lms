@@ -19,6 +19,19 @@ final class Month
         return CarbonImmutable::now(config('nexora.display_timezone'))->startOfDay();
     }
 
+    /**
+     * The month of a date, in Sri Lanka time.
+     */
+    public static function of(\DateTimeInterface $date): string
+    {
+        return CarbonImmutable::instance($date)->setTimezone(config('nexora.display_timezone'))->format('Y-m');
+    }
+
+    public static function next(string $month): string
+    {
+        return CarbonImmutable::createFromFormat('!Y-m', $month)->addMonthNoOverflow()->format('Y-m');
+    }
+
     public static function isValid(?string $month): bool
     {
         return is_string($month) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) === 1;
