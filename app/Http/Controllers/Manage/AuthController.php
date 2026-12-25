@@ -30,7 +30,7 @@ class AuthController extends Controller
                 $field,
                 $value,
                 $request->validated('password'),
-                [Role::Teacher, Role::Assistant],
+                Role::panel(),
                 $request->boolean('remember'),
             );
         } catch (ValidationException $e) {

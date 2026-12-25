@@ -7,7 +7,7 @@
 <x-layouts.panel :title="$title" :subtitle="$subtitle" :brand-color="$teacher->brandColor()" :page-title="$teacher->display_name" logout-route="manage.logout">
     <x-slot:brand>
         <a href="{{ route('manage.dashboard') }}" class="min-w-0">
-            <x-teacher.brand :teacher="$teacher" dark :subtitle="__('Teacher panel')" />
+            <x-teacher.brand :teacher="$teacher" dark :subtitle="$teacher->isInstitute() ? auth()->user()->roleLabel() : __('Teacher panel')" />
         </a>
     </x-slot:brand>
 
@@ -27,6 +27,9 @@
 
         <p class="px-3 pt-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-400">{{ __('Site') }}</p>
         <x-ui.nav-link :href="route('tenant.home')" icon="external" target="_blank">{{ __('View my site') }}</x-ui.nav-link>
+        @if (auth()->user()->isOwner())
+            <x-ui.nav-link :href="route('manage.staff.index')" icon="graduation" :active="request()->routeIs('manage.staff.*')">{{ $teacher->isInstitute() ? __('Teachers & staff') : __('Assistants') }}</x-ui.nav-link>
+        @endif
         @if (auth()->user()->role === \App\Enums\Role::Teacher)
             <x-ui.nav-link :href="route('manage.settings')" icon="settings" :active="request()->routeIs('manage.settings*')">{{ __('Settings') }}</x-ui.nav-link>
         @endif

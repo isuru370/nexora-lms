@@ -41,6 +41,13 @@
             <div class="space-y-5">
                 <x-ui.input name="title" :label="__('Title')" :value="$offering->title" :placeholder="__('e.g. 2027 A/L Physics Theory')" required />
 
+                @if ($instructors->isNotEmpty())
+                    <x-ui.select name="instructor_id" :label="__('Teacher')"
+                        :options="$instructors->pluck('name', 'id')->all()" :value="$offering->instructor_id"
+                        :placeholder="__('The institute (no teacher)')"
+                        :hint="__('The teacher sees and manages this class in their own panel.')" />
+                @endif
+
                 <div class="grid gap-5 sm:grid-cols-3">
                     <x-ui.input name="subject" :label="__('Subject')" :value="$offering->subject" list="subjects" :placeholder="__('e.g. Physics')" required />
                     <x-ui.input name="grade" :label="__('Grade / batch')" :value="$offering->grade" :placeholder="__('e.g. 2027 A/L')" />

@@ -46,7 +46,7 @@ class PasswordController extends Controller
         $user = User::query()
             ->where('teacher_id', $this->current->id())
             ->where('email', $email)
-            ->whereIn('role', [Role::Teacher->value, Role::Assistant->value])
+            ->whereIn('role', Role::panelValues())
             ->where('status', 'active')
             ->first();
 
@@ -95,7 +95,7 @@ class PasswordController extends Controller
     private function guard(User $user, string $fingerprint): void
     {
         $belongsHere = $user->teacher_id === $this->current->id()
-            && $user->hasRole(Role::Teacher, Role::Assistant)
+            && $user->hasRole(...Role::panel())
             && $user->isActive();
 
         if (! $belongsHere || ! $this->links->stillValid($user, $fingerprint)) {

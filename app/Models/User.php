@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -19,7 +20,8 @@ use Illuminate\Notifications\Notifiable;
  */
 #[Fillable([
     'teacher_id', 'role', 'name', 'phone', 'email', 'password',
-    'permissions', 'status', 'last_login_at',
+    'photo_path', 'subject_line', 'bio',
+    'permissions', 'status', 'last_login_at', 'nexora_teacher_id',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -66,7 +68,16 @@ class User extends Authenticatable
     }
 
     /**
-     * Assistant permission flags. The teacher (owner) can do everything.
+     * What the owner can let other panel users do. Keys are stored in
+     * users.permissions; the owner can always do everything.
+     *
+     *  lessons   classes and lessons (an institute teacher: only their own classes)
+     *  payments  check and approve fee payments (Phase 3)
+     */
+    public const PERMISSIONS = ['lessons', 'payments'];
+
+    /**
+     * Permission flags. The owner (and the Super Admin) can do everything.
      */
     public function hasPermission(string $permission): bool
     {
@@ -75,6 +86,49 @@ class User extends Authenticatable
         }
 
         return (bool) ($this->permissions[$permission] ?? false);
+    }
+
+    /**
+     * The site owner: the teacher of a teacher site, the admin of an institute.
+     */
+    public function isOwner(): bool
+    {
+        return $this->role === Role::Teacher;
+    }
+
+    /**
+     * An institute teacher: sees and manages only their own classes.
+     */
+    public function isInstructor(): bool
+    {
+        return $this->role === Role::Instructor;
+    }
+
+    /**
+     * The role as people on this site call it.
+     */
+    public function roleLabel(): string
+    {
+        if ($this->role === Role::Teacher && $this->teacher?->isInstitute()) {
+            return __('Institute admin');
+        }
+
+        return $this->role->label();
+    }
+
+    /**
+     * Classes this institute teacher runs.
+     *
+     * @return HasMany<Offering, $this>
+     */
+    public function taughtOfferings(): HasMany
+    {
+        return $this->hasMany(Offering::class, 'instructor_id');
+    }
+
+    public function photoUrl(): ?string
+    {
+        return $this->photo_path ? asset('storage/'.$this->photo_path) : null;
     }
 
     public function initials(): string

@@ -20,6 +20,17 @@
                     @if ($offering->mediumLabel()) · {{ $offering->mediumLabel() }} @endif
                     · {{ trans_choice('{0} No lessons yet|{1} 1 lesson|[2,*] :count lessons', $lessonsCount, ['count' => $lessonsCount]) }}
                 </p>
+                @if ($offering->instructor)
+                    <div class="mt-4 flex items-center gap-3">
+                        <x-ui.avatar :src="$offering->instructor->photoUrl()" :initials="$offering->instructor->initials()" />
+                        <div>
+                            <p class="text-sm font-semibold">{{ $offering->instructor->name }}</p>
+                            @if ($offering->instructor->subject_line)
+                                <p class="text-xs text-ink-100">{{ $offering->instructor->subject_line }}</p>
+                            @endif
+                        </div>
+                    </div>
+                @endif
             </div>
 
             <div class="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur sm:min-w-64">

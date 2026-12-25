@@ -3,6 +3,7 @@
 namespace App\Services\Teachers;
 
 use App\Enums\Role;
+use App\Enums\SiteKind;
 use App\Enums\TeacherStatus;
 use App\Models\Teacher;
 use App\Models\User;
@@ -25,13 +26,14 @@ class CreateTeacher
     public function __construct(private TeacherMedia $media, private PasswordLinks $links) {}
 
     /**
-     * @param  array{slug: string, display_name: string, subject_line?: ?string, bio?: ?string, owner_name: string, phone: string, email: string, password?: ?string, photo?: ?UploadedFile, logo?: ?UploadedFile}  $data
+     * @param  array{slug: string, kind?: ?string, display_name: string, subject_line?: ?string, bio?: ?string, owner_name: string, phone: string, email: string, password?: ?string, photo?: ?UploadedFile, logo?: ?UploadedFile}  $data
      */
     public function handle(array $data, bool $sendInvite = true): Teacher
     {
         $teacher = DB::transaction(function () use ($data): Teacher {
             $teacher = Teacher::create([
                 'slug' => $data['slug'],
+                'kind' => $data['kind'] ?? SiteKind::Teacher->value,
                 'display_name' => $data['display_name'],
                 'subject_line' => $data['subject_line'] ?? null,
                 'bio' => $data['bio'] ?? null,

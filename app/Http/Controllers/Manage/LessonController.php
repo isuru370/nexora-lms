@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Manage;
 
 use App\Enums\LessonVisibility;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Manage\Concerns\ChecksOfferingAccess;
 use App\Http\Requests\Manage\StoreLessonsRequest;
 use App\Http\Requests\Manage\UpdateLessonRequest;
 use App\Models\Lesson;
@@ -18,8 +19,12 @@ use Illuminate\View\View;
 
 class LessonController extends Controller
 {
+    use ChecksOfferingAccess;
+
     public function create(Offering $offering): View
     {
+        $this->ensureManageable($offering);
+
         return view('manage.lessons.create', [
             'offering' => $offering,
             'defaultMonth' => Month::current(),
@@ -28,6 +33,8 @@ class LessonController extends Controller
 
     public function store(StoreLessonsRequest $request, Offering $offering): RedirectResponse
     {
+        $this->ensureManageable($offering);
+
         $ids = $request->videoIds();
         $sort = (int) $offering->lessons()->max('sort');
         $published = $request->boolean('is_published');
@@ -56,11 +63,15 @@ class LessonController extends Controller
 
     public function edit(Offering $offering, Lesson $lesson): View
     {
+        $this->ensureManageable($offering);
+
         return view('manage.lessons.edit', compact('offering', 'lesson'));
     }
 
     public function update(UpdateLessonRequest $request, Offering $offering, Lesson $lesson): RedirectResponse
     {
+        $this->ensureManageable($offering);
+
         $published = $request->boolean('is_published');
 
         $lesson->update([
@@ -82,6 +93,8 @@ class LessonController extends Controller
 
     public function destroy(Offering $offering, Lesson $lesson): RedirectResponse
     {
+        $this->ensureManageable($offering);
+
         $lesson->delete();
 
         AuditLogger::log('lesson.deleted', $lesson, ['title' => $lesson->title]);

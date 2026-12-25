@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Enums\SiteKind;
 use App\Enums\TeacherStatus;
 use App\Support\Domains;
 use App\Tenancy\CurrentTeacher;
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * The tenant. Not scoped itself.
  */
 #[Fillable([
-    'slug', 'display_name', 'subject_line', 'photo_path', 'bio', 'logo_path', 'brand_color',
+    'slug', 'kind', 'display_name', 'subject_line', 'photo_path', 'bio', 'logo_path', 'brand_color',
     'phone', 'whatsapp', 'status', 'trial_ends_on', 'features', 'custom_domain',
 ])]
 class Teacher extends Model
@@ -28,6 +29,7 @@ class Teacher extends Model
     protected function casts(): array
     {
         return [
+            'kind' => SiteKind::class,
             'status' => TeacherStatus::class,
             'trial_ends_on' => 'date',
             'features' => 'array',
@@ -50,6 +52,21 @@ class Teacher extends Model
     public function owner(): HasOne
     {
         return $this->hasOne(User::class)->where('role', Role::Teacher->value);
+    }
+
+    /**
+     * Teachers of an institute site (role = instructor).
+     *
+     * @return HasMany<User, $this>
+     */
+    public function instructors(): HasMany
+    {
+        return $this->hasMany(User::class)->where('role', Role::Instructor->value);
+    }
+
+    public function isInstitute(): bool
+    {
+        return $this->kind === SiteKind::Institute;
     }
 
     public function url(string $path = '/'): string

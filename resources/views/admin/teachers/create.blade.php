@@ -1,11 +1,15 @@
-<x-layouts.admin :title="__('New teacher')">
+<x-layouts.admin :title="__('New site')">
     <form method="POST" action="{{ route('admin.teachers.store') }}" enctype="multipart/form-data" class="mx-auto max-w-2xl space-y-6"
           x-data="{ slug: @js(old('slug', '')), touched: @js(old('slug') !== null), name: @js(old('display_name', '')) }">
         @csrf
 
-        <x-ui.card :title="__('Teacher site')" :description="__('This is what students see.')">
+        <x-ui.card :title="__('Site')" :description="__('This is what students see.')">
             <div class="space-y-5">
-                <x-ui.input name="display_name" :label="__('Display name')" :placeholder="__('e.g. Kasun Perera')" required
+                <x-ui.select name="kind" :label="__('Who is it for?')" :value="old('kind', 'teacher')"
+                    :options="['teacher' => __('One teacher'), 'institute' => __('An institute (many teachers)')]"
+                    :hint="__('An institute admin adds the institute\'s teachers; each teacher sees only their own classes.')" />
+
+                <x-ui.input name="display_name" :label="__('Display name')" :placeholder="__('e.g. Kasun Perera or Savidya Institute')" required
                     x-model="name"
                     x-on:input="if (! touched) slug = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '').slice(0, 30)" />
 
@@ -34,7 +38,7 @@
             </div>
         </x-ui.card>
 
-        <x-ui.card :title="__('Owner login')" :description="__('The teacher logs in with this email or mobile number.')">
+        <x-ui.card :title="__('Owner login')" :description="__('The teacher (or the institute admin) logs in with this email or mobile number.')">
             <div class="grid gap-5 sm:grid-cols-2">
                 <x-ui.input name="owner_name" :label="__('Owner name')" required class="sm:col-span-2" />
                 <x-ui.input name="email" type="email" :label="__('Email')" placeholder="teacher@example.com" autocomplete="off" required />

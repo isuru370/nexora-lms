@@ -30,7 +30,7 @@
                     <x-ui.avatar :initials="auth()->user()->initials()" size="sm" color="var(--color-ink-700)" class="ring-ink-800" />
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-sm font-medium text-white">{{ auth()->user()->name }}</p>
-                        <p class="truncate text-xs text-ink-300">{{ auth()->user()->role->label() }}</p>
+                        <p class="truncate text-xs text-ink-300">{{ auth()->user()->roleLabel() }}</p>
                     </div>
                     <form method="POST" action="{{ route($logoutRoute) }}">
                         @csrf

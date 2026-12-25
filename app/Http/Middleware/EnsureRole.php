@@ -31,6 +31,14 @@ class EnsureRole
             abort(403);
         }
 
+        // A deactivated account is logged out at its next request. (A user
+        // made in memory has no status yet: the column defaults to active.)
+        if ($user->status !== null && ! $user->isActive()) {
+            auth()->logout();
+            $request->session()->invalidate();
+            abort(403);
+        }
+
         return $next($request);
     }
 }

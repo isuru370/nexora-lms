@@ -1,12 +1,23 @@
 <?php
 
+use App\Enums\Role;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Central;
 use App\Http\Controllers\Manage;
 use App\Http\Controllers\Student;
 use App\Http\Controllers\Tenant;
+use App\Models\User;
 use App\Support\Domains;
+use App\Tenancy\CurrentTeacher;
 use Illuminate\Support\Facades\Route;
+
+// {staff}: a teacher or assistant of the current site only. Users are not
+// tenant-scoped, so implicit binding would find any user by id.
+Route::bind('staff', fn (string $value) => User::query()
+    ->whereKey((int) $value)
+    ->where('teacher_id', app(CurrentTeacher::class)->id() ?? 0)
+    ->whereIn('role', [Role::Instructor->value, Role::Assistant->value])
+    ->firstOrFail());
 
 /*
 |--------------------------------------------------------------------------
@@ -63,13 +74,13 @@ Route::middleware('tenant')->group(function () {
             Route::post('set-password/{user}/{fingerprint}', [Manage\PasswordController::class, 'update'])->name('password.update');
         });
 
-        Route::middleware(['auth', 'role:teacher,assistant'])->group(function () {
+        Route::middleware(['auth', 'role:teacher,assistant,instructor'])->group(function () {
             Route::post('logout', [Manage\AuthController::class, 'destroy'])->name('logout');
             Route::get('/', Manage\DashboardController::class)->name('dashboard');
         });
 
         // Classes, courses and lessons (owner, or assistants with "lessons" permission)
-        Route::middleware(['auth', 'role:teacher,assistant', 'permission:lessons'])->group(function () {
+        Route::middleware(['auth', 'role:teacher,assistant,instructor', 'permission:lessons'])->group(function () {
             Route::get('youtube/lookup', [Manage\LessonController::class, 'lookup'])->name('youtube.lookup');
             Route::resource('classes', Manage\OfferingController::class)->parameters(['classes' => 'offering']);
 
@@ -86,6 +97,12 @@ Route::middleware('tenant')->group(function () {
         Route::middleware(['auth', 'role:teacher'])->group(function () {
             Route::get('settings', [Manage\SettingsController::class, 'edit'])->name('settings');
             Route::put('settings', [Manage\SettingsController::class, 'update'])->name('settings.update');
+
+            // Teachers (institutes) and assistants
+            Route::get('staff/lookup', [Manage\StaffController::class, 'lookup'])->middleware('throttle:30,1')->name('staff.lookup');
+            Route::resource('staff', Manage\StaffController::class)->except(['show', 'destroy']);
+            Route::post('staff/{staff}/invite', [Manage\StaffController::class, 'invite'])->name('staff.invite');
+            Route::put('staff/{staff}/status', [Manage\StaffController::class, 'status'])->name('staff.status');
         });
     });
 
