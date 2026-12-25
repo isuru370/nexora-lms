@@ -4,7 +4,9 @@ namespace App\Http\Requests\Manage;
 
 use App\Enums\OfferingType;
 use App\Enums\OldLessonsAccess;
+use App\Enums\Role;
 use App\Models\Offering;
+use App\Tenancy\CurrentTeacher;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -45,6 +47,23 @@ class OfferingRequest extends FormRequest
             'past_lessons_access' => ['required', 'boolean'],
             'grace_days' => ['required', 'integer', 'min:0', 'max:7'],
             'is_published' => ['required', 'boolean'],
+            'instructor_id' => $this->choosesInstructor()
+                ? ['nullable', 'integer', Rule::exists('users', 'id')->where(fn ($query) => $query
+                    ->where('teacher_id', app(CurrentTeacher::class)->id())
+                    ->where('role', Role::Instructor->value)
+                    ->where('status', 'active')
+                    ->whereNull('deleted_at'))]
+                : ['exclude'],
         ];
+    }
+
+    /**
+     * Only the admin (or an assistant) of an institute picks the teacher.
+     * An institute teacher's classes are always their own.
+     */
+    private function choosesInstructor(): bool
+    {
+        return app(CurrentTeacher::class)->require()->isInstitute()
+            && ! $this->user()->isInstructor();
     }
 }

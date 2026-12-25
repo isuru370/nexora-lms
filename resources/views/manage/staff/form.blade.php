@@ -1,0 +1,98 @@
+@php
+    $editing = $member->exists;
+    $isTeacher = $member->role === \App\Enums\Role::Instructor;
+    $title = $editing
+        ? $member->name
+        : ($isTeacher ? __('Add teacher') : __('Add assistant'));
+@endphp
+
+<x-layouts.manage :title="$title" :subtitle="$editing ? $member->roleLabel() : null">
+    <form method="POST" enctype="multipart/form-data"
+        action="{{ $editing ? route('manage.staff.update', $member) : route('manage.staff.store') }}"
+        class="mx-auto max-w-3xl space-y-6"
+        x-data="staffLookup(@js(route('manage.staff.lookup')), @js(! $editing))">
+        @csrf
+        @if ($editing)
+            @method('PUT')
+        @else
+            <input type="hidden" name="role" value="{{ $member->role->value }}">
+        @endif
+
+        <x-ui.card :title="__('Login')" :description="$editing
+            ? __('They log in with this email or mobile number.')
+            : __('They get an email with a link to accept and set their own password. Nothing happens until they open it.')">
+            <div class="grid gap-5 sm:grid-cols-2">
+                <x-ui.input name="email" type="email" :label="__('Email')" :value="$member->email" required
+                    x-on:change="check($event.target.value, null)" />
+                <x-ui.input name="phone" type="tel" :label="__('Mobile number')" :value="\App\Support\Phone::display($member->phone)"
+                    placeholder="077 123 4567" inputmode="tel" required
+                    x-on:change="check(null, $event.target.value)" />
+            </div>
+
+            <div x-cloak x-show="found" class="mt-4 flex gap-3 rounded-xl bg-blue-50 p-4 text-sm text-blue-900 ring-1 ring-blue-200">
+                <x-ui.icon name="sparkles" class="size-5 shrink-0" />
+                <p>
+                    <span x-show="site" x-text="@js(__('This teacher already has a NexoraLMS site:')) + ' ' + site + '.'"></span>
+                    <span x-show="! site">{{ __('This teacher already uses NexoraLMS.') }}</span>
+                    {{ __('If you leave the photo, subjects and description empty, they are copied from there. Their classes, students and payments there are not shared with you.') }}
+                </p>
+            </div>
+        </x-ui.card>
+
+        <x-ui.card :title="__('Profile')" :description="$isTeacher ? __('Shown to students next to this teacher\'s classes.') : null">
+            <div class="space-y-6">
+                <x-ui.image-upload name="photo" :label="__('Photo')" shape="circle" :current="$member->photoUrl()" :hint="__('Square photo works best. Up to 2 MB.')" />
+
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <x-ui.input name="name" :label="__('Name')" :value="$member->name" required />
+                    <x-ui.input name="subject_line" :label="__('Subjects')" :value="$member->subject_line" :placeholder="__('e.g. A/L Physics · Sinhala medium')" />
+                </div>
+
+                @if ($isTeacher)
+                    <x-ui.textarea name="bio" :label="__('Short description')" :value="$member->bio" :max="300" />
+                @endif
+            </div>
+        </x-ui.card>
+
+        <x-ui.card :title="__('What can they do?')">
+            <div class="space-y-5">
+                <x-ui.toggle name="permissions[lessons]" :checked="$member->permissions['lessons'] ?? false"
+                    :label="$isTeacher ? __('Their own classes and lessons') : __('All classes and lessons')"
+                    :hint="$isTeacher ? __('Create classes, add recordings and choose who can watch, for the classes you give them.') : null" />
+                <x-ui.toggle name="permissions[payments]" :checked="$member->permissions['payments'] ?? false"
+                    :label="__('Check and approve payments')"
+                    :hint="__('Bank slips students upload. Coming with online payments.')" />
+            </div>
+        </x-ui.card>
+
+        <div class="sticky bottom-0 -mx-4 flex justify-end gap-3 border-t border-slate-200/70 bg-slate-50/90 px-4 py-4 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-5">
+            <x-ui.button :href="route('manage.staff.index')" variant="secondary">{{ __('Cancel') }}</x-ui.button>
+            <x-ui.button icon="check">{{ $editing ? __('Save changes') : __('Add and send link') }}</x-ui.button>
+        </div>
+    </form>
+
+    <script>
+        function staffLookup(url, enabled) {
+            return {
+                found: false,
+                site: null,
+                email: null,
+                phone: null,
+                async check(email, phone) {
+                    if (! enabled) return;
+                    if (email !== null) this.email = email;
+                    if (phone !== null) this.phone = phone;
+                    const params = new URLSearchParams({ email: this.email || '', phone: this.phone || '' });
+                    try {
+                        const response = await fetch(url + '?' + params, { headers: { Accept: 'application/json' } });
+                        const data = await response.json();
+                        this.found = !! data.found;
+                        this.site = data.site || null;
+                    } catch (e) {
+                        this.found = false;
+                    }
+                },
+            };
+        }
+    </script>
+</x-layouts.manage>

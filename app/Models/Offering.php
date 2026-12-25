@@ -10,6 +10,7 @@ use App\Tenancy\BelongsToTeacher;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
@@ -18,7 +19,7 @@ use Illuminate\Support\Str;
  * A monthly class or a one-off course.
  */
 #[Fillable([
-    'teacher_id', 'type', 'title', 'slug', 'description', 'cover_path', 'subject', 'grade', 'medium',
+    'teacher_id', 'instructor_id', 'type', 'title', 'slug', 'description', 'cover_path', 'subject', 'grade', 'medium',
     'fee', 'access_days', 'old_lessons_access', 'past_lessons_access', 'grace_days',
     'is_published', 'starts_on', 'ends_on', 'sort',
 ])]
@@ -41,6 +42,35 @@ class Offering extends Model
             'starts_on' => 'date',
             'ends_on' => 'date',
         ];
+    }
+
+    /**
+     * The institute teacher who runs this class (null on teacher sites, or
+     * when the institute runs it itself).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function instructor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'instructor_id');
+    }
+
+    /**
+     * Classes a panel user may manage: an institute teacher only their own,
+     * everyone else (owner, assistants) all of this site's classes.
+     *
+     * @param  Builder<Offering>  $query
+     */
+    public function scopeManageableBy(Builder $query, User $user): void
+    {
+        if ($user->isInstructor()) {
+            $query->where('instructor_id', $user->getKey());
+        }
+    }
+
+    public function isManageableBy(User $user): bool
+    {
+        return ! $user->isInstructor() || (int) $this->instructor_id === (int) $user->getKey();
     }
 
     /**

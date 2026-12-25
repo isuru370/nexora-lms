@@ -1,6 +1,6 @@
 <x-layouts.admin :title="__('Dashboard')">
     <x-slot:actions>
-        <x-ui.button :href="route('admin.teachers.create')" icon="plus" size="sm">{{ __('New teacher') }}</x-ui.button>
+        <x-ui.button :href="route('admin.teachers.create')" icon="plus" size="sm">{{ __('New site') }}</x-ui.button>
     </x-slot:actions>
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -26,7 +26,7 @@
             </div>
         @empty
             <x-ui.empty-state icon="users" :title="__('No teachers yet')" :description="__('Create the first teacher site to get started.')">
-                <x-ui.button :href="route('admin.teachers.create')" icon="plus">{{ __('New teacher') }}</x-ui.button>
+                <x-ui.button :href="route('admin.teachers.create')" icon="plus">{{ __('New site') }}</x-ui.button>
             </x-ui.empty-state>
         @endforelse
     </x-ui.card>

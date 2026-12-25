@@ -37,6 +37,11 @@
                                     @if ($offering->grade) · {{ $offering->grade }} @endif
                                     @if ($offering->mediumLabel()) · {{ $offering->mediumLabel() }} @endif
                                 </p>
+                                @if ($offering->instructor && ! auth()->user()->isInstructor())
+                                    <p class="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
+                                        <x-ui.icon name="graduation" class="size-4" /> {{ $offering->instructor->name }}
+                                    </p>
+                                @endif
 
                                 <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 text-sm">
                                     <span class="font-semibold text-slate-900">{{ $offering->feeLabel() }}</span>

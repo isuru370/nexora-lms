@@ -5,17 +5,25 @@ namespace App\Http\Controllers\Manage;
 use App\Enums\EnrolmentStatus;
 use App\Enums\OfferingType;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Manage\Concerns\ChecksOfferingAccess;
 use App\Http\Requests\Manage\OfferingRequest;
 use App\Models\Offering;
+use App\Models\User;
 use App\Support\AuditLogger;
+use App\Tenancy\CurrentTeacher;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class OfferingController extends Controller
 {
+    use ChecksOfferingAccess;
+
     public function index(): View
     {
         $offerings = Offering::query()
+            ->manageableBy($this->user())
+            ->with('instructor')
             ->withCount([
                 'lessons',
                 'enrolments as students_count' => fn ($q) => $q->where('status', EnrolmentStatus::Active->value),
@@ -38,6 +46,7 @@ class OfferingController extends Controller
                 'is_published' => true,
             ]),
             'subjects' => $this->subjects(),
+            'instructors' => $this->instructors(),
         ]);
     }
 
@@ -45,6 +54,9 @@ class OfferingController extends Controller
     {
         $data = $this->normalise($request->validated(), OfferingType::from($request->validated('type')));
         $data['slug'] = Offering::uniqueSlug($data['title']);
+        if ($this->user()->isInstructor()) {
+            $data['instructor_id'] = $this->user()->getKey();
+        }
         $data['sort'] = (int) Offering::query()->max('sort') + 1;
 
         $offering = Offering::create($data);
@@ -57,6 +69,8 @@ class OfferingController extends Controller
 
     public function show(Offering $offering): View
     {
+        $this->ensureManageable($offering);
+
         $lessons = $offering->lessons()->ordered()->get();
 
         return view('manage.classes.show', [
@@ -69,11 +83,19 @@ class OfferingController extends Controller
 
     public function edit(Offering $offering): View
     {
-        return view('manage.classes.form', ['offering' => $offering, 'subjects' => $this->subjects()]);
+        $this->ensureManageable($offering);
+
+        return view('manage.classes.form', [
+            'offering' => $offering,
+            'subjects' => $this->subjects(),
+            'instructors' => $this->instructors(),
+        ]);
     }
 
     public function update(OfferingRequest $request, Offering $offering): RedirectResponse
     {
+        $this->ensureManageable($offering);
+
         $data = $this->normalise($request->validated(), $offering->type);
 
         if ($data['title'] !== $offering->title) {
@@ -89,6 +111,8 @@ class OfferingController extends Controller
 
     public function destroy(Offering $offering): RedirectResponse
     {
+        $this->ensureManageable($offering);
+
         if ($offering->enrolments()->exists()) {
             return back()->withErrors(['offering' => __('Students have joined this class, so it cannot be deleted. Unpublish it instead.')]);
         }
@@ -118,6 +142,30 @@ class OfferingController extends Controller
         }
 
         return $data;
+    }
+
+    /**
+     * Teachers the institute admin can give a class to (empty otherwise).
+     *
+     * @return Collection<int, User>
+     */
+    private function instructors(): Collection
+    {
+        $site = app(CurrentTeacher::class)->require();
+
+        if (! $site->isInstitute() || $this->user()->isInstructor()) {
+            return new Collection;
+        }
+
+        return $site->instructors()->where('status', 'active')->orderBy('name')->get();
+    }
+
+    private function user(): User
+    {
+        /** @var User $user */
+        $user = auth()->user();
+
+        return $user;
     }
 
     /**

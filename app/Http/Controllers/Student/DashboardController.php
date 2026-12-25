@@ -19,7 +19,7 @@ class DashboardController extends Controller
         $enrolments = Enrolment::query()
             ->where('student_id', $student?->id)
             ->whereHas('offering')
-            ->with('offering')
+            ->with('offering.instructor')
             ->latest('enrolled_at')
             ->get();
 
@@ -27,7 +27,7 @@ class DashboardController extends Controller
             'user' => $request->user(),
             'student' => $student,
             'enrolments' => $enrolments->take(6),
-            'available' => Offering::query()->published()
+            'available' => Offering::query()->published()->with('instructor')
                 ->whereNotIn('id', $enrolments->pluck('offering_id'))
                 ->orderBy('subject')->orderBy('sort')
                 ->get(),

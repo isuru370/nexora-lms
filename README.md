@@ -1,6 +1,6 @@
 # NexoraLMS
 
-Multi-tenant LMS for Sri Lankan tutors. Every teacher gets their own site (`kasun.nexoralms.lk`) with classes, YouTube lessons, Zoom live classes and monthly fee collection.
+Multi-tenant LMS for Sri Lankan tutors and institutes. Every teacher or institute gets their own site (`kasun.nexoralms.lk`, `savidya.nexoralms.lk`) with classes, YouTube lessons, Zoom live classes and monthly fee collection.
 
 Laravel 13 · PHP 8.3+ · MySQL 8 · Blade + Tailwind CSS v4 + Alpine.js
 
@@ -40,6 +40,8 @@ Demo logins after `--seed` (password is `password` for all):
 | `kasun.nexoralms.localhost/manage` | `kasun@nexoralms.test` or `077 000 0001` |
 | `nimal.nexoralms.localhost/manage` | `nimal@nexoralms.test` or `077 000 0002` |
 | `kasun.nexoralms.localhost/login` | `071 000 0001` |
+| `apex.nexoralms.localhost/manage` (institute admin) | `apex@nexoralms.test` or `077 000 0010` |
+| `apex.nexoralms.localhost/manage` (institute teachers) | `ruwan@nexoralms.test` / `dilini@nexoralms.test` |
 
 Create a real Super Admin with `php artisan nexora:create-super-admin`.
 
@@ -68,3 +70,21 @@ Tests run on SQLite in memory. Tenant isolation, access rules and payment idempo
 ## Tenancy in one paragraph
 
 `ResolveTenant` finds the teacher from the subdomain and stores it in `CurrentTeacher`. Tenant models use the `BelongsToTeacher` trait: their queries are limited to the current teacher and fail closed (`TenantNotResolved`) when there is none. Users are looked up through `TenantUserProvider`, so a session from one teacher's site can never log in on another. Cross-tenant code must say so explicitly with `Teacher::withoutTenancy(fn () => ...)`.
+
+## Teacher sites and institute sites
+
+A site (`teachers` table, `kind` column) is either:
+
+- **teacher**: one teacher (the owner, role `teacher`) and optional assistants;
+- **institute**: an institute admin (the owner, role `teacher`, shown as "Institute admin") and many teachers (role `instructor`), plus assistants.
+
+The owner adds teachers and assistants at **Teachers & staff** (`/manage/staff`). Each gets an email (and a link the owner can send on WhatsApp) to accept and set a password; nothing happens until they open it. If the same email or mobile already teaches on NexoraLMS, an empty subject line, bio and photo are copied from there; nothing else from that site is shared, and another institute's name is never shown.
+
+An institute teacher sees and manages only the classes given to them (`offerings.instructor_id`); another teacher's class answers 404. What each teacher or assistant may do is set per person (`users.permissions`: `lessons`, `payments`). The `nexora_*` columns are for the Nexora connector and stay empty until then.
+
+## Later (not built yet)
+
+- **Payments (Phase 3):** bank slip upload and approval, by anyone with the `payments` permission.
+- **Payment gateway:** only for a site that asks for it, switched on per site (`teachers.features`); others never see it.
+- **Nexora connector:** import teachers from the institute's Nexora (a button in Nexora), online payments posted back to Nexora so its teacher / organizer / institute shares, salaries and reports include them.
+

@@ -14,6 +14,12 @@
             @if ($offering->grade) · {{ $offering->grade }} @endif
             @if ($offering->mediumLabel()) · {{ $offering->mediumLabel() }} @endif
         </p>
+        @if ($offering->instructor)
+            <p class="mt-3 flex items-center gap-2 text-sm text-slate-700">
+                <x-ui.avatar :src="$offering->instructor->photoUrl()" :initials="$offering->instructor->initials()" size="sm" />
+                <span class="truncate">{{ $offering->instructor->name }}</span>
+            </p>
+        @endif
         {{ $slot }}
         <div class="mt-auto flex items-center justify-between pt-4">
             <span class="text-sm font-semibold text-slate-900">{{ $offering->feeLabel() }}</span>

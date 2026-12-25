@@ -1,6 +1,6 @@
 <x-layouts.admin :title="__('Teachers')">
     <x-slot:actions>
-        <x-ui.button :href="route('admin.teachers.create')" icon="plus" size="sm">{{ __('New teacher') }}</x-ui.button>
+        <x-ui.button :href="route('admin.teachers.create')" icon="plus" size="sm">{{ __('New site') }}</x-ui.button>
     </x-slot:actions>
 
     @error('invite')
@@ -17,7 +17,7 @@
         @if ($teachers->isEmpty())
             <x-ui.empty-state icon="users" :title="$search ? __('No teachers found') : __('No teachers yet')" :description="$search ? __('Try another name or phone number.') : __('Create the first teacher site to get started.')">
                 @unless ($search)
-                    <x-ui.button :href="route('admin.teachers.create')" icon="plus">{{ __('New teacher') }}</x-ui.button>
+                    <x-ui.button :href="route('admin.teachers.create')" icon="plus">{{ __('New site') }}</x-ui.button>
                 @endunless
             </x-ui.empty-state>
         @else
@@ -25,7 +25,7 @@
                 <table class="min-w-full text-sm">
                     <thead>
                         <tr class="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                            <th class="px-6 py-3">{{ __('Teacher') }}</th>
+                            <th class="px-6 py-3">{{ __('Teacher / institute') }}</th>
                             <th class="px-6 py-3">{{ __('Site') }}</th>
                             <th class="px-6 py-3">{{ __('Phone') }}</th>
                             <th class="px-6 py-3">{{ __('Status') }}</th>
@@ -41,7 +41,12 @@
                                     <div class="flex items-center gap-3">
                                         <x-ui.avatar :src="$teacher->photoUrl()" :initials="$teacher->initials()" :color="$teacher->brandColor()" size="sm" />
                                         <div>
-                                            <p class="font-medium text-slate-900">{{ $teacher->display_name }}</p>
+                                            <p class="flex items-center gap-2 font-medium text-slate-900">
+                                                {{ $teacher->display_name }}
+                                                @if ($teacher->isInstitute())
+                                                    <x-ui.badge color="blue">{{ __('Institute') }}</x-ui.badge>
+                                                @endif
+                                            </p>
                                             <p class="text-xs text-slate-500">{{ $teacher->subject_line }}</p>
                                         </div>
                                     </div>

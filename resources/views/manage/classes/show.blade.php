@@ -28,6 +28,7 @@
                     {{ $offering->subject }}
                     @if ($offering->grade) · {{ $offering->grade }} @endif
                     @if ($offering->mediumLabel()) · {{ $offering->mediumLabel() }} @endif
+                    @if ($offering->instructor) · {{ $offering->instructor->name }} @endif
                 </p>
             </div>
             <div class="grid grid-cols-3 gap-6 text-sm">

@@ -16,7 +16,7 @@
     <section class="bg-hero relative overflow-hidden">
         <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]"></div>
         <div class="relative mx-auto max-w-6xl px-5 pt-36 pb-24 text-center sm:px-8 sm:pt-44 sm:pb-32">
-            <x-ui.avatar :src="$teacher->photoUrl()" :initials="$teacher->initials()" :color="$teacher->brandColor()" size="xl" class="mx-auto ring-4 ring-white/20 shadow-float" />
+            <x-ui.avatar :src="$teacher->isInstitute() ? ($teacher->logoUrl() ?? $teacher->photoUrl()) : $teacher->photoUrl()" :initials="$teacher->initials()" :color="$teacher->brandColor()" size="xl" class="mx-auto ring-4 ring-white/20 shadow-float" />
             <h1 class="mt-6 text-4xl font-semibold tracking-tight text-white sm:text-5xl">{{ $teacher->display_name }}</h1>
             @if ($teacher->subject_line)
                 <p class="mt-3 text-lg font-medium text-white/90">{{ $teacher->subject_line }}</p>
@@ -38,6 +38,25 @@
         </div>
     </section>
 
+    @if ($instructors->isNotEmpty())
+        <section class="mx-auto max-w-6xl px-5 pt-16 sm:px-8">
+            <h2 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Our teachers') }}</h2>
+            <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                @foreach ($instructors as $instructor)
+                    <div class="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70">
+                        <x-ui.avatar :src="$instructor->photoUrl()" :initials="$instructor->initials()" :color="$teacher->brandColor()" size="lg" />
+                        <div class="min-w-0">
+                            <p class="truncate font-semibold text-slate-900">{{ $instructor->name }}</p>
+                            @if ($instructor->subject_line)
+                                <p class="truncate text-sm text-slate-500">{{ $instructor->subject_line }}</p>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <section class="mx-auto max-w-6xl px-5 py-16 sm:px-8">
         <h2 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Classes') }}</h2>
 
@@ -52,7 +71,7 @@
             </div>
         @empty
             <x-ui.card class="mt-6">
-                <x-ui.empty-state icon="book" :title="__('Classes are coming soon')" :description="__('This teacher is setting up their classes. Register now to be the first to know.')">
+                <x-ui.empty-state icon="book" :title="__('Classes are coming soon')" :description="$teacher->isInstitute() ? __('Classes are being set up. Register now to be the first to know.') : __('This teacher is setting up their classes. Register now to be the first to know.')">
                     <x-ui.button :href="route('student.register')" variant="brand">{{ __('Register') }}</x-ui.button>
                 </x-ui.empty-state>
             </x-ui.card>

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\Role;
+use App\Enums\SiteKind;
 use App\Support\Phone;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -29,6 +30,7 @@ class StoreTeacherRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'kind' => ['nullable', Rule::enum(SiteKind::class)],
             'display_name' => ['required', 'string', 'max:100'],
             'subject_line' => ['nullable', 'string', 'max:150'],
             'bio' => ['nullable', 'string', 'max:300'],

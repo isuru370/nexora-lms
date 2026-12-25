@@ -3,6 +3,7 @@
 namespace App\Services\Teachers;
 
 use App\Models\Teacher;
+use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -50,6 +51,42 @@ class TeacherMedia
     public function removeLogo(Teacher $teacher): void
     {
         $this->replace($teacher, 'logo_path', null);
+    }
+
+    /**
+     * Photo of an institute teacher or assistant (512 x 512 JPEG), stored
+     * with the site's other files.
+     */
+    public function storeStaffPhoto(User $user, UploadedFile $file): void
+    {
+        $image = $this->cropSquare($this->load($file), self::PHOTO_SIZE);
+        $path = $this->save($user->teacher()->firstOrFail(), "staff-{$user->getKey()}", $image, 'jpg');
+
+        $this->replaceOn($user, 'photo_path', $path);
+    }
+
+    /**
+     * Copies a photo the person already has on NexoraLMS (their own site's
+     * photo, or their photo on another institute) to this site.
+     */
+    public function copyStaffPhoto(User $user, string $sourcePath): void
+    {
+        $disk = Storage::disk('public');
+
+        if (! $disk->exists($sourcePath)) {
+            return;
+        }
+
+        $site = $user->teacher()->firstOrFail();
+        $path = "teachers/{$site->getKey()}/staff-{$user->getKey()}-".Str::lower(Str::random(10)).'.jpg';
+        $disk->copy($sourcePath, $path);
+
+        $this->replaceOn($user, 'photo_path', $path);
+    }
+
+    public function removeStaffPhoto(User $user): void
+    {
+        $this->replaceOn($user, 'photo_path', null);
     }
 
     private function load(UploadedFile $file): \GdImage
@@ -117,9 +154,14 @@ class TeacherMedia
 
     private function replace(Teacher $teacher, string $column, ?string $path): void
     {
-        $old = $teacher->getAttribute($column);
+        $this->replaceOn($teacher, $column, $path);
+    }
 
-        $teacher->forceFill([$column => $path])->save();
+    private function replaceOn(Teacher|User $model, string $column, ?string $path): void
+    {
+        $old = $model->getAttribute($column);
+
+        $model->forceFill([$column => $path])->save();
 
         if ($old && $old !== $path) {
             Storage::disk('public')->delete($old);
