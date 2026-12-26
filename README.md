@@ -134,8 +134,13 @@ Zoom links and passcodes are stored encrypted.
 - With keys, a class day with no link of its own gets a Zoom meeting **14 days before** (`zoom:prepare`, hourly; also right after a schedule is made or changed) or at once with **Create Zoom now**. Host: the class's teacher's **Zoom email** (Teachers & staff), else the owner's, else the Zoom account owner. Settings: passcode, join before host off, mute on entry, no waiting room, no recording.
 - A meeting NexoraLMS made follows its day: new time → updated; cancelled, removed or replaced by a pasted link → deleted. A pasted link is never touched. A Zoom error never stops the day from being saved: the day shows the error and **Try again**.
 - **Event notifications:** in the Zoom app, Features → Event Subscriptions, URL `https://<site>/zoom/webhook`, event *Meeting → End Meeting*. Requests are checked with the Secret Token (HMAC, max 5 minutes old). *meeting.ended* marks the day ended (Completed, or Cancelled if nobody joined). Needs a public URL, so only on the server.
+- **Institutes: three ways** (Settings → Zoom, `teachers.zoom_mode`; a teacher-only site always uses its own keys):
+  1. **One Zoom account for everyone** (`shared`): every meeting on the institute's account, host = account owner. Teachers host with **▶ Start** without the Zoom password. One Zoom user runs one meeting at a time.
+  2. **One account, a Zoom user for each teacher** (`users`, default): host = the teacher's **Zoom email** (Teachers & staff), else the owner's, else the account owner. Classes at the same time work (a licence each).
+  3. **Each teacher's own Zoom account** (`own`): the teacher adds their own keys under **My Zoom** (`users.zoom_*`, encrypted). Their meetings are made on their account; without keys, the institute's account (host = owner), or pasted links. Their app's Secret Token is accepted by the webhook only for their own meetings.
+  Each meeting remembers whose keys made it (`live_sessions.zoom_user_id`, null = the site's), so it is changed and deleted on that account even after the way changes. **Your teachers and Zoom** on the settings page shows where each teacher's meetings go.
 - **On your own computer:** with `APP_ENV=local`, a site without keys uses `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` (and `ZOOM_WEBHOOK_SECRET`) from `.env`. Never on the server. Never commit real keys.
-- A free (Basic) Zoom account limits meetings to 40 minutes; real classes need a paid Zoom user per teacher teaching at the same time.
+- A free (Basic) Zoom account limits meetings to 40 minutes; real classes need a paid Zoom user (way 1 or 3), or one per teacher teaching at the same time (way 2).
 
 ## Later (not built yet)
 

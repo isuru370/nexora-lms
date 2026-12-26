@@ -79,6 +79,13 @@ Route::middleware('tenant')->group(function () {
             Route::get('/', Manage\DashboardController::class)->name('dashboard');
         });
 
+        // An institute teacher's own Zoom account ("own" mode)
+        Route::middleware(['auth', 'role:instructor'])->group(function () {
+            Route::get('my-zoom', [Manage\MyZoomController::class, 'show'])->name('my-zoom');
+            Route::put('my-zoom', [Manage\MyZoomController::class, 'update'])->name('my-zoom.update');
+            Route::post('my-zoom/test', [Manage\MyZoomController::class, 'test'])->middleware('throttle:10,1')->name('my-zoom.test');
+        });
+
         // Classes, courses and lessons (owner, or assistants with "lessons" permission)
         Route::middleware(['auth', 'role:teacher,assistant,instructor', 'permission:lessons'])->group(function () {
             Route::get('youtube/lookup', [Manage\LessonController::class, 'lookup'])->name('youtube.lookup');

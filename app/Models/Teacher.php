@@ -20,13 +20,24 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 #[Fillable([
     'slug', 'kind', 'display_name', 'banner_link', 'subject_line', 'photo_path', 'bio', 'logo_path', 'brand_color',
-    'phone', 'whatsapp', 'status', 'trial_ends_on', 'features', 'custom_domain',
+    'phone', 'whatsapp', 'status', 'trial_ends_on', 'features', 'custom_domain', 'zoom_mode',
 ])]
 #[Hidden(['zoom_account_id', 'zoom_client_id', 'zoom_client_secret', 'zoom_webhook_secret'])]
 class Teacher extends Model
 {
     /** @use HasFactory<TeacherFactory> */
     use HasFactory;
+
+    /** How an institute's teachers use Zoom (see migration 000009). */
+    public const ZOOM_MODES = ['shared', 'users', 'own'];
+
+    /**
+     * A teacher-only site has one account: always "users" (the owner).
+     */
+    public function zoomMode(): string
+    {
+        return $this->isInstitute() && in_array($this->zoom_mode, self::ZOOM_MODES, true) ? $this->zoom_mode : 'users';
+    }
 
     protected function casts(): array
     {

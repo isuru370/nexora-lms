@@ -1,5 +1,5 @@
 {{-- Zoom fields, for a schedule or one day. --}}
-@php $auto = app(\App\Services\Zoom\ZoomSync::class)->canUse(app(\App\Tenancy\CurrentTeacher::class)->require()); @endphp
+@php $auto = app(\App\Services\Zoom\ZoomSync::class)->canUseFor($offering); @endphp
 <x-ui.card :title="__('Zoom')" :description="$auto
     ? __('Leave empty: NexoraLMS makes the Zoom meeting :days days before each class. Paste a link only to use your own meeting.', ['days' => config('nexora.zoom.days_ahead')])
     : __('Paste the meeting link. Students never see it: the Join button sends them, only when allowed.')">
