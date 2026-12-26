@@ -57,7 +57,7 @@
         </section>
     @endif
 
-    <section class="mx-auto max-w-6xl 2xl:max-w-7xl px-5 py-16 sm:px-8">
+    <section id="classes" class="mx-auto max-w-6xl 2xl:max-w-7xl scroll-mt-6 px-5 py-16 sm:px-8">
         <h2 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Classes') }}</h2>
 
         @forelse ($offerings as $subject => $group)

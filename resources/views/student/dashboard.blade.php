@@ -1,10 +1,6 @@
 <x-layouts.student :title="__('Home')">
-    @if ($site->bannerUrl())
-        @php $bannerTag = $site->banner_link ? 'a' : 'div'; @endphp
-        <{{ $bannerTag }} @if ($site->banner_link) href="{{ $site->banner_link }}" @endif
-            class="mb-6 block overflow-hidden rounded-3xl bg-slate-100 shadow-card ring-1 ring-slate-200/70">
-            <img src="{{ $site->bannerUrl() }}" alt="{{ $site->display_name }}" class="aspect-[16/5] w-full object-cover">
-        </{{ $bannerTag }}>
+    @if ($banners->isNotEmpty())
+        @include('student.partials.banners', ['banners' => $banners, 'site' => $site])
     @endif
 
     <section class="bg-hero relative overflow-hidden rounded-3xl px-6 py-8 sm:px-8 sm:py-10">

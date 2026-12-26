@@ -1,19 +1,68 @@
 <x-layouts.manage :title="__('Settings')">
     @include('manage.settings._tabs', ['active' => 'look'])
 
+    @php $banners = \App\Models\Banner::query()->ordered()->with('offering')->get(); @endphp
+    <div class="mx-auto mb-6 max-w-3xl">
+        @error('banner')
+            <div class="mb-4 flex items-center gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200"><x-ui.icon name="alert" class="size-5 shrink-0" /> {{ $message }}</div>
+        @enderror
+        <x-ui.card :title="__('Students\' home page banners')" :padding="false"
+            :description="__('Up to :max pictures that slide by themselves at the top of every student\'s home page: a new class, a seminar, exam news. Each can open a class, a page or a link.', ['max' => \App\Models\Banner::MAX])">
+            @forelse ($banners as $banner)
+                <div class="flex flex-wrap items-center gap-4 border-b border-slate-100 px-5 py-4 last:border-0 sm:flex-nowrap sm:px-6">
+                    <img src="{{ $banner->imageUrl() }}" alt="" class="aspect-[16/5] w-40 shrink-0 rounded-lg object-cover ring-1 ring-slate-200 {{ $banner->isShowingToday() ? '' : 'opacity-50' }}">
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-medium text-slate-900">{{ $banner->linkLabel() }}</p>
+                        <div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                            @if (! $banner->is_active)
+                                <x-ui.badge>{{ __('Off') }}</x-ui.badge>
+                            @elseif ($banner->isShowingToday())
+                                <x-ui.badge color="green">{{ __('Showing') }}</x-ui.badge>
+                            @else
+                                <x-ui.badge color="amber">{{ __('Not today') }}</x-ui.badge>
+                            @endif
+                            @if ($banner->button_text) <x-ui.badge color="ink">{{ $banner->button_text }}</x-ui.badge> @endif
+                            @if ($banner->starts_on || $banner->ends_on)
+                                <span>{{ $banner->starts_on?->format('d M') ?? '…' }} → {{ $banner->ends_on?->format('d M Y') ?? '…' }}</span>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-1 max-sm:w-full max-sm:justify-end">
+                        @foreach (['up' => '↑', 'down' => '↓'] as $dir => $arrow)
+                            <form method="POST" action="{{ route('manage.banners.move', $banner) }}">
+                                @csrf @method('PUT')
+                                <input type="hidden" name="direction" value="{{ $dir }}">
+                                <button class="grid size-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-30" @disabled(($dir === 'up' && $loop->parent->first) || ($dir === 'down' && $loop->parent->last)) title="{{ $dir === 'up' ? __('Move up') : __('Move down') }}">{{ $arrow }}</button>
+                            </form>
+                        @endforeach
+                        <form method="POST" action="{{ route('manage.banners.toggle', $banner) }}">
+                            @csrf @method('PUT')
+                            <x-ui.button variant="ghost" size="sm">{{ $banner->is_active ? __('Turn off') : __('Turn on') }}</x-ui.button>
+                        </form>
+                        <x-ui.button :href="route('manage.banners.edit', $banner)" variant="secondary" size="sm">{{ __('Edit') }}</x-ui.button>
+                        <form method="POST" action="{{ route('manage.banners.destroy', $banner) }}" onsubmit="return confirm(@js(__('Delete this banner?')))">
+                            @csrf @method('DELETE')
+                            <button class="grid size-9 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600" title="{{ __('Delete') }}"><x-ui.icon name="x" class="size-4" /></button>
+                        </form>
+                    </div>
+                </div>
+            @empty
+                <x-ui.empty-state icon="sparkles" :title="__('No banners yet')" :description="__('Add a picture for a new class, a seminar or exam news.')" />
+            @endforelse
+            @if ($banners->count() < \App\Models\Banner::MAX)
+                <div class="border-t border-slate-100 px-5 py-4 sm:px-6">
+                    <x-ui.button :href="route('manage.banners.create')" icon="plus" size="sm">{{ __('Add a banner') }}</x-ui.button>
+                    <span class="ml-2 text-xs text-slate-500">{{ __(':count of :max', ['count' => $banners->count(), 'max' => \App\Models\Banner::MAX]) }}</span>
+                </div>
+            @endif
+        </x-ui.card>
+    </div>
+
     <form method="POST" action="{{ route('manage.settings.update') }}" enctype="multipart/form-data" class="mx-auto max-w-3xl space-y-6">
         @csrf
         @method('PUT')
         <input type="hidden" name="section" value="look">
 
-        <x-ui.card :title="__('Students\' dashboard banner')" :description="__('A wide picture at the top of every student\'s home page: a new class, a seminar, exam news.')">
-            <div class="space-y-5">
-                <x-ui.image-upload name="banner" :label="__('Banner')" shape="banner" :current="$teacher->bannerUrl()"
-                    :hint="__('1600 × 500 is best (it is cut to that shape). JPG or PNG, up to 4 MB.')" />
-                <x-ui.input name="banner_link" type="url" :label="__('Link (optional)')" :value="$teacher->banner_link"
-                    :placeholder="'https://'" :hint="__('Where the banner goes when tapped, e.g. a class page on your site.')" />
-            </div>
-        </x-ui.card>
 
         @php
             $presets = collect(\App\Support\Theme::PRESETS)->map(fn ($p) => ['name' => __($p[0]), 'main' => $p[1], 'sidebar' => $p[2]])->values();

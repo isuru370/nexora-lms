@@ -107,18 +107,18 @@ class TeacherMedia
     }
 
     /**
-     * The students' dashboard banner, 1600 x 500 JPEG.
+     * A slide of the students' home page slider: 1600 x 500 JPEG. Returns its path.
      */
-    public function storeBanner(Teacher $teacher, UploadedFile $file): void
+    public function storeBannerImage(Teacher $teacher, UploadedFile $file): string
     {
-        $image = $this->cropTo($this->load($file), 1600, 500);
-
-        $this->replace($teacher, 'banner_path', $this->save($teacher, 'banner', $image, 'jpg'));
+        return $this->save($teacher, 'banner', $this->cropTo($this->load($file), 1600, 500), 'jpg');
     }
 
-    public function removeBanner(Teacher $teacher): void
+    public function deleteFile(?string $path): void
     {
-        $this->replace($teacher, 'banner_path', null);
+        if ($path) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     /**

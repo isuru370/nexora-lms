@@ -141,6 +141,13 @@ Route::middleware('tenant')->group(function () {
 
             Route::get('settings', [Manage\SettingsController::class, 'edit'])->name('settings');
             Route::get('settings/look', [Manage\SettingsController::class, 'look'])->name('settings.look');
+            Route::get('settings/banners/create', [Manage\BannerController::class, 'create'])->name('banners.create');
+            Route::post('settings/banners', [Manage\BannerController::class, 'store'])->name('banners.store');
+            Route::get('settings/banners/{banner}/edit', [Manage\BannerController::class, 'edit'])->name('banners.edit');
+            Route::put('settings/banners/{banner}', [Manage\BannerController::class, 'update'])->name('banners.update');
+            Route::delete('settings/banners/{banner}', [Manage\BannerController::class, 'destroy'])->name('banners.destroy');
+            Route::put('settings/banners/{banner}/move', [Manage\BannerController::class, 'move'])->name('banners.move');
+            Route::put('settings/banners/{banner}/toggle', [Manage\BannerController::class, 'toggle'])->name('banners.toggle');
             Route::get('settings/zoom', [Manage\SettingsController::class, 'zoom'])->name('settings.zoom.edit');
             Route::put('settings', [Manage\SettingsController::class, 'update'])->name('settings.update');
             Route::put('settings/zoom', [Manage\ZoomSettingsController::class, 'update'])->name('settings.zoom');
