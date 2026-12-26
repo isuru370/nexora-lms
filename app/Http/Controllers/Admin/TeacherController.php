@@ -18,6 +18,8 @@ class TeacherController extends Controller
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q'));
+        $status = (string) $request->query('status', '');
+        $soon = now(config('nexora.display_timezone'))->addDays(7)->toDateString();
 
         $teachers = Teacher::query()
             ->withCount(['users as students_count' => fn ($query) => $query->where('role', Role::Student->value)])
@@ -26,11 +28,16 @@ class TeacherController extends Controller
                     ->orWhere('slug', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%");
             }))
+            ->when(in_array($status, ['trial', 'active', 'grace', 'locked'], true), fn ($q) => $q->where('status', $status))
+            ->when($status === 'ending', fn ($q) => $q->where(fn ($q) => $q
+                ->where(fn ($q) => $q->where('status', 'trial')->where('trial_ends_on', '<=', $soon))
+                ->orWhere(fn ($q) => $q->where('status', 'active')->where('paid_until', '<=', $soon))
+                ->orWhere('status', 'grace')))
             ->latest()
             ->paginate(20)
             ->withQueryString();
 
-        return view('admin.teachers.index', compact('teachers', 'search'));
+        return view('admin.teachers.index', compact('teachers', 'search', 'status'));
     }
 
     public function create(): View

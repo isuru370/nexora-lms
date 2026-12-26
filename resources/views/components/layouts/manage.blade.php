@@ -51,5 +51,31 @@
         <x-slot:actions>{{ $actions }}</x-slot:actions>
     @endisset
 
+    {{-- Owner: the plan is ending, or the site is in grace. --}}
+    @if (auth()->user()->isOwner() && ! request()->routeIs('manage.billing'))
+        @php
+            $today = now(config('nexora.display_timezone'))->startOfDay();
+            $endsOn = match ($teacher->status) {
+                \App\Enums\TeacherStatus::Active => $teacher->paid_until,
+                \App\Enums\TeacherStatus::Grace => $teacher->grace_ends_on,
+                default => null,
+            };
+            $daysLeft = $endsOn ? (int) $today->diffInDays($endsOn, false) : null;
+        @endphp
+        @if ($teacher->status === \App\Enums\TeacherStatus::Grace)
+            <a href="{{ route('manage.billing') }}" class="mb-6 flex items-center gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200 hover:bg-red-100">
+                <x-ui.icon name="alert" class="size-5 shrink-0" />
+                <span class="flex-1">{{ trans_choice('{0} Your site locks after today unless it is paid.|{1} Your site locks in 1 day unless it is paid.|[2,*] Your site locks in :count days unless it is paid.', max(0, $daysLeft), ['count' => $daysLeft]) }}</span>
+                <span class="font-semibold">{{ __('Pay now') }} →</span>
+            </a>
+        @elseif ($daysLeft !== null && $daysLeft <= 7)
+            <a href="{{ route('manage.billing') }}" class="mb-6 flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100">
+                <x-ui.icon name="clock" class="size-5 shrink-0" />
+                <span class="flex-1">{{ trans_choice('{0} Your plan ends today.|{1} Your plan ends in 1 day.|[2,*] Your plan ends in :count days.', max(0, $daysLeft), ['count' => $daysLeft]) }}</span>
+                <span class="font-semibold">{{ __('See the bill') }} →</span>
+            </a>
+        @endif
+    @endif
+
     {{ $slot }}
 </x-layouts.panel>

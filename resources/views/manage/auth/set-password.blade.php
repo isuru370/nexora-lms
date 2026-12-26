@@ -19,6 +19,10 @@
         <x-ui.input name="password" type="password" :label="__('New password')" :hint="__('At least 8 characters.')" autocomplete="new-password" required autofocus />
         <x-ui.input name="password_confirmation" type="password" :label="__('Confirm password')" autocomplete="new-password" required />
 
+        @if ($mustAgree)
+            @include('manage.partials.agree', ['pricing' => $pricing])
+        @endif
+
         <x-ui.button block size="lg">{{ __('Save password and log in') }}</x-ui.button>
     </form>
 </x-layouts.auth>

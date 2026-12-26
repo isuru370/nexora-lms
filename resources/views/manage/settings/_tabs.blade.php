@@ -4,10 +4,11 @@
         'profile' => ['route' => 'manage.settings', 'icon' => 'users', 'label' => __('Profile'), 'hint' => __('Name, photo, logo, WhatsApp')],
         'look' => ['route' => 'manage.settings.look', 'icon' => 'sparkles', 'label' => __('Banner & colour'), 'hint' => __('Students\' banner, theme colours')],
         'zoom' => ['route' => 'manage.settings.zoom.edit', 'icon' => 'video', 'label' => __('Zoom'), 'hint' => __('Zoom keys, how teachers use Zoom')],
+        'billing' => ['route' => 'manage.billing', 'icon' => 'receipt', 'label' => __('Plan & billing'), 'hint' => __('Your plan, bills, how to pay')],
     ];
 @endphp
 <nav class="mx-auto mb-6 max-w-3xl" aria-label="{{ __('Settings sections') }}">
-    <div class="grid grid-cols-3 gap-2">
+    <div class="grid grid-cols-4 gap-2">
         @foreach ($tabs as $key => $tab)
             <a href="{{ route($tab['route']) }}" @if ($active === $key) aria-current="page" @endif
                @class(['flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3 ring-1 transition max-sm:flex-col max-sm:gap-1.5 max-sm:px-2 max-sm:py-2.5 max-sm:text-center',

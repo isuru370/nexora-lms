@@ -50,6 +50,14 @@ class Teacher extends Model
             'zoom_checked_at' => 'datetime',
             'status' => TeacherStatus::class,
             'trial_ends_on' => 'date',
+            'paid_until' => 'date',
+            'grace_ends_on' => 'date',
+            'discount_until' => 'date',
+            'price_override' => 'decimal:2',
+            'discount_percent' => 'integer',
+            'locked_at' => 'datetime',
+            'terms_version' => 'integer',
+            'terms_accepted_at' => 'datetime',
             'features' => 'array',
         ];
     }
@@ -127,6 +135,34 @@ class Teacher extends Model
      * "Powered by NexoraLMS" on the site's login and home page: off unless
      * the Super Admin turns it on for this site.
      */
+    /**
+     * @return HasMany<Invoice, $this>
+     */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    public function isLocked(): bool
+    {
+        return $this->status === TeacherStatus::Locked;
+    }
+
+    public function isBlocked(): bool
+    {
+        return $this->isLocked() && filled($this->blocked_reason);
+    }
+
+    /**
+     * The owner has agreed to the terms now in force (none published: yes).
+     */
+    public function agreedToTerms(): bool
+    {
+        $current = (int) PlatformSetting::terms()['version'];
+
+        return $current === 0 || (int) $this->terms_version >= $current;
+    }
+
     public function showsPoweredBy(): bool
     {
         return $this->hasFeature('powered_by');

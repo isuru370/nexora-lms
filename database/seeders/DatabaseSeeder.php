@@ -9,6 +9,7 @@ use App\Enums\SiteKind;
 use App\Models\Enrolment;
 use App\Models\Offering;
 use App\Models\PaymentPeriod;
+use App\Models\PlatformSetting;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\Live\LiveSchedule;
@@ -40,6 +41,15 @@ class DatabaseSeeder extends Seeder
             $this->command?->warn('Demo seeder skipped in production.');
 
             return;
+        }
+
+        // Local demo: the draft terms are published, so owners agree at their next login.
+        if ((int) PlatformSetting::terms()['version'] === 0) {
+            PlatformSetting::write('terms', [
+                'version' => 1,
+                'text' => file_get_contents(resource_path('terms/draft.txt')),
+                'published_at' => now()->toIso8601String(),
+            ]);
         }
 
         $this->call(PlatformSeeder::class);

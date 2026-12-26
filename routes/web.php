@@ -27,6 +27,7 @@ Route::bind('staff', fn (string $value) => User::query()
 
 Route::domain(Domains::central())->middleware('central')->group(function () {
     Route::get('/', Central\HomeController::class)->name('central.home');
+    Route::get('terms', Central\TermsController::class)->name('central.terms');
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('guest')->group(function () {
@@ -42,6 +43,15 @@ Route::domain(Domains::central())->middleware('central')->group(function () {
             Route::post('teachers', [Admin\TeacherController::class, 'store'])->name('teachers.store');
             Route::post('teachers/{teacher}/invite', [Admin\TeacherController::class, 'invite'])->name('teachers.invite');
             Route::put('teachers/{teacher}/powered-by', [Admin\TeacherController::class, 'poweredBy'])->name('teachers.powered-by');
+            Route::get('teachers/{teacher}', [Admin\SiteBillingController::class, 'show'])->name('teachers.show');
+            Route::put('teachers/{teacher}/trial', [Admin\SiteBillingController::class, 'extendTrial'])->name('teachers.trial');
+            Route::post('teachers/{teacher}/paid', [Admin\SiteBillingController::class, 'paid'])->name('teachers.paid');
+            Route::put('teachers/{teacher}/block', [Admin\SiteBillingController::class, 'block'])->name('teachers.block');
+            Route::put('teachers/{teacher}/unblock', [Admin\SiteBillingController::class, 'unblock'])->name('teachers.unblock');
+            Route::put('teachers/{teacher}/plan', [Admin\SiteBillingController::class, 'plan'])->name('teachers.plan');
+            Route::get('settings', [Admin\PlatformSettingsController::class, 'edit'])->name('settings');
+            Route::put('settings/pricing', [Admin\PlatformSettingsController::class, 'pricing'])->name('settings.pricing');
+            Route::put('settings/terms', [Admin\PlatformSettingsController::class, 'terms'])->name('settings.terms');
         });
     });
 });
@@ -61,7 +71,7 @@ Route::domain(Domains::base())->get('/', fn () => redirect()->away(Domains::cent
 
 Route::middleware('tenant')->group(function () {
     // Teacher panel
-    Route::prefix('manage')->name('manage.')->group(function () {
+    Route::prefix('manage')->name('manage.')->middleware('site.open')->group(function () {
         Route::middleware('guest')->group(function () {
             Route::get('login', [Manage\AuthController::class, 'create'])->name('login');
             Route::post('login', [Manage\AuthController::class, 'store'])->name('login.store');
@@ -153,6 +163,10 @@ Route::middleware('tenant')->group(function () {
             Route::get('settings/zoom', [Manage\SettingsController::class, 'zoom'])->name('settings.zoom.edit');
             Route::put('settings', [Manage\SettingsController::class, 'update'])->name('settings.update');
             Route::put('settings/zoom', [Manage\ZoomSettingsController::class, 'update'])->name('settings.zoom');
+            Route::get('settings/billing', [Manage\BillingController::class, 'show'])->name('billing');
+            Route::put('settings/billing/cycle', [Manage\BillingController::class, 'cycle'])->name('billing.cycle');
+            Route::get('terms', [Manage\TermsController::class, 'show'])->name('terms');
+            Route::post('terms', [Manage\TermsController::class, 'accept'])->name('terms.accept');
             Route::post('settings/zoom/test', [Manage\ZoomSettingsController::class, 'test'])->middleware('throttle:10,1')->name('settings.zoom.test');
 
             // Teachers (institutes) and assistants

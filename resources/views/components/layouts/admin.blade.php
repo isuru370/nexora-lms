@@ -11,7 +11,7 @@
         <x-ui.nav-link :href="route('admin.teachers.index')" icon="users" :active="request()->routeIs('admin.teachers.*')">{{ __('Teachers') }}</x-ui.nav-link>
         <x-ui.nav-link icon="receipt" soon>{{ __('Bills') }}</x-ui.nav-link>
         <x-ui.nav-link icon="video" soon>{{ __('Zoom rooms') }}</x-ui.nav-link>
-        <x-ui.nav-link icon="settings" soon>{{ __('Plans & settings') }}</x-ui.nav-link>
+        <x-ui.nav-link :href="route('admin.settings')" icon="settings" :active="request()->routeIs('admin.settings*')">{{ __('Pricing & terms') }}</x-ui.nav-link>
         <x-ui.nav-link icon="shield" soon>{{ __('Audit log') }}</x-ui.nav-link>
     </x-slot:nav>
 

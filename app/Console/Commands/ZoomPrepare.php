@@ -24,7 +24,7 @@ class ZoomPrepare extends Command
         $failed = 0;
 
         Teacher::query()->each(function (Teacher $site) use ($zoom, $current, &$made, &$failed) {
-            if (! $zoom->canUse($site)) {
+            if ($site->isLocked() || ! $zoom->canUse($site)) {
                 return;
             }
 

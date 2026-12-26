@@ -9,8 +9,16 @@
         </div>
     @enderror
 
-    <form method="GET" class="mb-5 max-w-md">
-        <x-ui.input name="q" :value="$search" :placeholder="__('Search by name, site or phone')" :prefix="null" aria-label="{{ __('Search') }}" />
+    <form method="GET" class="mb-5 flex flex-wrap items-center gap-3">
+        <x-ui.input name="q" :value="$search" :placeholder="__('Search by name, site or phone')" :prefix="null" aria-label="{{ __('Search') }}" class="w-full max-w-md" />
+        <div class="flex flex-wrap gap-1.5">
+            @foreach (['' => __('All'), 'ending' => __('Ending in 7 days'), 'trial' => __('Trial'), 'active' => __('Active'), 'grace' => __('Grace'), 'locked' => __('Locked')] as $value => $label)
+                <a href="{{ route('admin.teachers.index', array_filter(['q' => $search, 'status' => $value])) }}"
+                   @class(['rounded-full px-3 py-1.5 text-xs font-medium ring-1 transition',
+                       'bg-ink-900 text-white ring-ink-900' => $status === $value,
+                       'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50' => $status !== $value])>{{ $label }}</a>
+            @endforeach
+        </div>
     </form>
 
     <x-ui.card :padding="false">
@@ -30,7 +38,7 @@
                             <th class="px-6 py-3">{{ __('Phone') }}</th>
                             <th class="px-6 py-3">{{ __('Status') }}</th>
                             <th class="px-6 py-3 text-right">{{ __('Students') }}</th>
-                            <th class="px-6 py-3">{{ __('Trial ends') }}</th>
+                            <th class="px-6 py-3">{{ __('Until') }}</th>
                             <th class="px-6 py-3"><span class="sr-only">{{ __('Actions') }}</span></th>
                         </tr>
                     </thead>
@@ -42,7 +50,7 @@
                                         <x-ui.avatar :src="$teacher->photoUrl()" :initials="$teacher->initials()" :color="$teacher->brandColor()" size="sm" />
                                         <div>
                                             <p class="flex items-center gap-2 font-medium text-slate-900">
-                                                {{ $teacher->display_name }}
+                                                <a href="{{ route('admin.teachers.show', $teacher) }}" class="hover:text-accent-700 hover:underline">{{ $teacher->display_name }}</a>
                                                 @if ($teacher->isInstitute())
                                                     <x-ui.badge color="blue">{{ __('Institute') }}</x-ui.badge>
                                                 @endif
@@ -57,9 +65,9 @@
                                     </a>
                                 </td>
                                 <td class="px-6 py-3.5 text-slate-600 tabular-nums">{{ \App\Support\Phone::display($teacher->phone) }}</td>
-                                <td class="px-6 py-3.5"><x-ui.badge :color="$teacher->status->color()">{{ $teacher->status->label() }}</x-ui.badge></td>
+                                <td class="px-6 py-3.5"><x-ui.badge :color="$teacher->status->color()">{{ $teacher->isBlocked() ? __('Blocked') : $teacher->status->label() }}</x-ui.badge></td>
                                 <td class="px-6 py-3.5 text-right tabular-nums text-slate-700">{{ number_format($teacher->students_count) }}</td>
-                                <td class="px-6 py-3.5 text-slate-600">{{ $teacher->trial_ends_on?->format('d M Y') ?? '—' }}</td>
+                                <td class="px-6 py-3.5 text-slate-600">{{ (match ($teacher->status) { \App\Enums\TeacherStatus::Trial => $teacher->trial_ends_on, \App\Enums\TeacherStatus::Active => $teacher->paid_until, \App\Enums\TeacherStatus::Grace => $teacher->grace_ends_on, default => null })?->format('d M Y') ?? '—' }}</td>
                                 <td class="px-6 py-3.5 text-right">
                                     <div class="flex items-center justify-end gap-1">
                                         <form method="POST" action="{{ route('admin.teachers.powered-by', $teacher) }}">
