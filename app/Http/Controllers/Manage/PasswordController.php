@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Manage;
 
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
+use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Notifications\PanelPasswordReset;
 use App\Services\Auth\PasswordLinks;
+use App\Services\Billing\Terms;
 use App\Support\AuditLogger;
 use App\Tenancy\CurrentTeacher;
 use Illuminate\Http\RedirectResponse;
@@ -63,6 +65,8 @@ class PasswordController extends Controller
         return view('manage.auth.set-password', [
             'user' => $user,
             'action' => $request->fullUrl(),
+            'mustAgree' => $user->isOwner() && ! $this->current->require()->agreedToTerms(),
+            'pricing' => PlatformSetting::pricing(),
         ]);
     }
 
@@ -70,9 +74,15 @@ class PasswordController extends Controller
     {
         $this->guard($user, $fingerprint);
 
+        $mustAgree = $user->isOwner() && ! $this->current->require()->agreedToTerms();
         $data = $request->validate([
             'password' => ['required', 'confirmed', Password::min(8)],
-        ]);
+            'agree' => $mustAgree ? ['accepted'] : ['nullable'],
+        ], ['agree.accepted' => __('Tick the box to agree to the terms and pricing.')]);
+
+        if ($mustAgree) {
+            app(Terms::class)->accept($this->current->require(), $user, $request->ip());
+        }
 
         $user->forceFill([
             'password' => $data['password'],

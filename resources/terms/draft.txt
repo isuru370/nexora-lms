@@ -1,0 +1,42 @@
+NexoraLMS – Terms of service (draft)
+
+These terms are between NexoraLMS ("we", "us") and the tutor or institute that uses a NexoraLMS site ("you"). By ticking "I agree" you accept them on behalf of your business.
+
+1. The service
+We give you an online class site: classes, video lessons, live Zoom classes, students and payments records, on our servers. We keep it running and backed up, and fix problems as soon as we can. We may improve or change features over time.
+
+2. Free trial
+New sites get a free trial (the number of days is shown on the pricing page). All features are open during the trial. No payment is taken for the trial.
+
+3. Price and payment
+- The monthly price depends on the number of active students on the day the bill is made. An active student is a student in at least one of your classes.
+- You can pay monthly, or yearly with the discount shown on the pricing page.
+- A yearly price stays the same for that year, even if your number of students grows; the new tier applies when you renew.
+- Bills are paid by bank transfer (or another way we tell you). Write the bill number as the reference.
+- We may change the prices. New prices apply from your next bill, and we tell you before that.
+
+4. When a payment is late
+- When the trial or the paid time ends, you get a few grace days (shown on the pricing page). Everything keeps working during them.
+- If it is still not paid after the grace days, the site is locked: students cannot use it, and your staff see only a "locked" page. Nothing is deleted. The site opens again as soon as it is paid.
+- We may also lock a site at once if these terms are broken (for example misuse, or content that is illegal or harmful).
+
+5. Your content and your students' data
+- Your classes, videos, notes and the data of your students belong to you.
+- You are responsible for having your students' (or their parents') permission to keep their data, and for the content you publish.
+- We use this data only to run your site. We do not sell it or show it to other customers.
+- Videos are shown from YouTube (unlisted) and live classes run on Zoom; their own terms also apply.
+
+6. Accounts and security
+Keep your passwords and your Zoom keys secret. Tell us at once if you think someone else is using your account. Each staff member should have their own login.
+
+7. Ending
+You can stop using the service at any time. Paid time is not refunded, unless the law requires it. If you ask within 30 days of stopping, we can give you a copy of your students and classes list; after that we may delete the data.
+
+8. Limits
+We do our best to keep the site running, but we cannot promise it will never stop. We are not responsible for losses caused by things outside our control, such as internet, Zoom or YouTube problems.
+
+9. Changes to these terms
+We may update these terms. When we do, you will be asked to agree to the new version the next time you use the panel.
+
+10. Contact
+For questions about these terms, your bill or your data, contact us at the details shown on the pricing page.

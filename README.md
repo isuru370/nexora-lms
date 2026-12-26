@@ -165,6 +165,15 @@ Zoom links and passcodes are stored encrypted.
 - **On your own computer:** with `APP_ENV=local`, a site without keys uses `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` (and `ZOOM_WEBHOOK_SECRET`) from `.env`. Never on the server. Never commit real keys.
 - A free (Basic) Zoom account limits meetings to 40 minutes; real classes need a paid Zoom user (way 1 or 3), or one per teacher teaching at the same time (way 2).
 
+## Trial, pricing, billing and terms
+
+- **A site's life:** **Trial** (free, `trial_days`, default 14) → when it ends, **Grace** (`grace_days`, default 7; everything works, the owner sees a red banner, a bill is made) → **Locked** (students see "not available"; staff see only a lock page, the owner also *Plan & billing*; nothing is deleted). Paying makes it **Active** until `paid_until`, then the same Grace → Locked. `billing:daily` runs at 00:10 Sri Lanka time and sends the owner reminders 7, 3 and 1 days before the end, at grace and at the lock.
+- **Price:** the tier for the number of **active students** (at least one active enrolment, login not deactivated) on the day the bill is made. Default tiers: 1–99 → 2,900 · 100–499 → 4,900 · 500–999 → 6,900 · 1000+ → 9,900 LKR a month. **Yearly** is 12 months less the yearly discount (10%) and is fixed for that year. A site can have its own monthly price and / or a discount (until a date).
+- **Super Admin → Pricing & terms:** tiers, yearly discount, trial and grace days, bank details shown to owners, and the terms text (a starting draft in `resources/terms/draft.txt`). *Publish as a new version* makes every owner agree again. Public page: `app.<base>/terms`.
+- **Super Admin → Teachers → a site:** status and dates, active students, price, **Mark as paid** (1 month / 1 year, amount, reference), **Extend trial**, **Block now** (with a reason; stays until **Unblock**), the site's own plan, its bills and history.
+- **Owner → Settings → Plan & billing:** status, active students, monthly vs yearly (the choice updates an unpaid bill), the bill to pay with the bank details, all bills, the price list.
+- **Terms:** a tutor or institute owner agrees (with the price list) on the set-password page, or on `manage/terms` before using the panel, and again after a new version. Who, when, IP and version are kept on the site. Staff and students never have to agree.
+
 ## Later (not built yet)
 
 - **Payments (Phase 3):** bank slip upload and approval, by anyone with the `payments` permission.

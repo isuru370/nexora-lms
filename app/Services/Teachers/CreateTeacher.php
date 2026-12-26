@@ -5,6 +5,7 @@ namespace App\Services\Teachers;
 use App\Enums\Role;
 use App\Enums\SiteKind;
 use App\Enums\TeacherStatus;
+use App\Models\PlatformSetting;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Notifications\TeacherInvitation;
@@ -41,7 +42,7 @@ class CreateTeacher
                 'whatsapp' => $data['phone'],
                 'status' => TeacherStatus::Trial,
                 'trial_ends_on' => now(config('nexora.display_timezone'))
-                    ->addDays((int) config('nexora.trial_days'))
+                    ->addDays((int) PlatformSetting::pricing()['trial_days'])
                     ->toDateString(),
             ]);
 

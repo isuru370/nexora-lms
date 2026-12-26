@@ -42,5 +42,8 @@ Artisan::command('nexora:create-super-admin', function () {
 // Old one-time codes (SMS / email) are deleted every night.
 Schedule::command('model:prune', ['--model' => [VerificationCode::class]])->dailyAt('03:10');
 
+// Trial / paid time -> grace -> locked, and reminders (Sri Lanka midnight + 10 min).
+Schedule::command('billing:daily')->dailyAt('00:10')->timezone('Asia/Colombo')->withoutOverlapping();
+
 // Zoom meetings for class days in the next 14 days (sites with Zoom keys).
 Schedule::command('zoom:prepare')->hourly()->withoutOverlapping();
