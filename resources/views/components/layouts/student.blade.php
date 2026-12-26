@@ -48,13 +48,16 @@
 
                         <div x-data="{ open: false }" class="relative">
                             <button type="button" class="flex items-center gap-1 rounded-full p-0.5 hover:ring-2 hover:ring-slate-200" x-on:click="open = ! open" x-on:click.outside="open = false">
-                                <x-ui.avatar :initials="$user->initials()" size="sm" color="var(--color-ink-700)" />
+                                <x-ui.avatar :src="$user->photoUrl()" :initials="$user->initials()" size="sm" color="var(--color-ink-700)" />
                             </button>
                             <div x-cloak x-show="open" x-transition.origin.top.right class="absolute right-0 mt-2 w-56 rounded-2xl bg-white p-2 shadow-float ring-1 ring-slate-200">
                                 <div class="px-3 py-2">
                                     <p class="truncate text-sm font-semibold text-slate-900">{{ $user->name }}</p>
                                     <p class="truncate text-xs text-slate-500">{{ \App\Support\Phone::display($user->phone) }} · {{ $student->student_code }}</p>
                                 </div>
+                                <a href="{{ route('student.profile') }}" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                                    <x-ui.icon name="users" class="size-4" /> {{ __('My profile') }}
+                                </a>
                                 <form method="POST" action="{{ route('student.logout') }}">
                                     @csrf
                                     <button type="submit" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">

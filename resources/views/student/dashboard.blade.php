@@ -22,6 +22,18 @@
         </div>
     </section>
 
+    @if ($student && ($percent = $student->profilePercent()) < 100)
+        <a href="{{ route('student.profile') }}" class="mt-4 flex items-center gap-4 rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 transition hover:shadow-float">
+            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 ring-1 ring-accent-100"><x-ui.icon name="users" class="size-5" /></span>
+            <span class="min-w-0 flex-1">
+                <span class="block text-sm font-semibold text-slate-900">{{ __('Complete your profile') }} · {{ $percent }}%</span>
+                <span class="block text-xs text-slate-500">{{ __('Add your photo, school, address and a parent\'s number.') }}</span>
+                <span class="mt-2 block h-1.5 max-w-xs overflow-hidden rounded-full bg-slate-100"><span class="block h-full rounded-full bg-accent-600" style="width: {{ $percent }}%"></span></span>
+            </span>
+            <x-ui.icon name="arrow-right" class="size-4 shrink-0 text-slate-400" />
+        </a>
+    @endif
+
     @if ($instructors->isNotEmpty())
         <section class="mt-6">
             <h2 class="text-base font-semibold text-slate-900">{{ __('Our teachers') }}</h2>

@@ -10,12 +10,15 @@ use App\Models\Student;
 use App\Models\User;
 use App\Services\Auth\PasswordLinks;
 use App\Services\Students\MonthStatus;
+use App\Services\Teachers\TeacherMedia;
 use App\Support\AuditLogger;
 use App\Support\Month;
 use App\Support\Phone;
+use App\Support\StudentProfile;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -104,23 +107,49 @@ class StudentController extends Controller
     }
 
     /**
-     * Name, school and grade (owner and assistants). The mobile is not
-     * changed here: it was checked with a code.
+     * The whole profile (owner and assistants who see contacts). The login
+     * mobile / email change here only when the student cannot get a code
+     * (e.g. a lost phone); it is logged.
      */
-    public function update(Request $request, Student $student): RedirectResponse
+    public function update(Request $request, Student $student, TeacherMedia $media): RedirectResponse
     {
         $user = $this->ensureVisible($student);
         abort_if($user->isInstructor(), 403);
 
+        $request->merge(StudentProfile::prepare($request));
+        if ($request->has('phone')) {
+            $request->merge(['phone' => Phone::normalize($request->input('phone')) ?? $request->input('phone')]);
+        }
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'school' => ['nullable', 'string', 'max:150'],
-            'grade' => ['nullable', 'string', 'max:30'],
-        ]);
+            'phone' => [Rule::requiredIf($request->has('phone')), 'regex:/^\+94\d{9}$/'],
+            'email' => ['nullable', 'email', 'max:150'],
+            ...StudentProfile::rules(),
+        ], [...StudentProfile::messages(), 'phone.regex' => __('Enter a valid mobile number, e.g. 077 123 4567.')]);
 
-        $student->user->update(['name' => $data['name']]);
-        $student->update(['school' => $data['school'] ?? null, 'grade' => $data['grade'] ?? null]);
-        AuditLogger::log('student.updated', $student, array_keys($data));
+        $account = $student->user;
+        $account->update(['name' => $data['name']]);
+
+        if ($request->has('phone') && $data['phone'] !== $account->phone) {
+            $account->forceFill(['phone' => $data['phone'], 'phone_verified_at' => now()])->save();
+            AuditLogger::log('student.phone_changed', $account, ['by' => 'staff', 'staff' => $user->id]);
+        }
+
+        $email = ($data['email'] ?? null) ? mb_strtolower(trim($data['email'])) : null;
+        if ($request->has('email') && $email !== $account->email) {
+            $account->forceFill(['email' => $email, 'email_verified_at' => $email ? now() : null])->save();
+            AuditLogger::log('student.email_changed', $account, ['by' => 'staff', 'staff' => $user->id]);
+        }
+
+        StudentProfile::save($student, $data);
+
+        if ($request->hasFile('photo')) {
+            $media->storeStaffPhoto($account, $request->file('photo'));
+        } elseif ($request->boolean('remove_photo')) {
+            $media->removeStaffPhoto($account);
+        }
+
+        AuditLogger::log('student.updated', $student, array_keys($student->getChanges()));
 
         return back()->with('status', __('Saved.'));
     }
