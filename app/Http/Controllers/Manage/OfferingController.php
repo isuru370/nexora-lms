@@ -9,6 +9,7 @@ use App\Http\Controllers\Manage\Concerns\ChecksOfferingAccess;
 use App\Http\Requests\Manage\OfferingRequest;
 use App\Models\Offering;
 use App\Models\User;
+use App\Services\Teachers\TeacherMedia;
 use App\Support\AuditLogger;
 use App\Tenancy\CurrentTeacher;
 use Illuminate\Database\Eloquent\Collection;
@@ -18,6 +19,8 @@ use Illuminate\View\View;
 class OfferingController extends Controller
 {
     use ChecksOfferingAccess;
+
+    public function __construct(private TeacherMedia $media) {}
 
     public function index(): View
     {
@@ -60,6 +63,7 @@ class OfferingController extends Controller
         $data['sort'] = (int) Offering::query()->max('sort') + 1;
 
         $offering = Offering::create($data);
+        $this->saveExtras($request, $offering);
 
         AuditLogger::log('offering.created', $offering, ['title' => $offering->title]);
 
@@ -103,6 +107,7 @@ class OfferingController extends Controller
         }
 
         $offering->update($data);
+        $this->saveExtras($request, $offering);
 
         AuditLogger::log('offering.updated', $offering, array_keys($offering->getChanges()));
 
@@ -130,7 +135,7 @@ class OfferingController extends Controller
      */
     private function normalise(array $data, OfferingType $type): array
     {
-        unset($data['type']);
+        unset($data['type'], $data['cover'], $data['remove_cover'], $data['fees']);
         $data['type'] = $type;
 
         if ($type === OfferingType::Course) {
@@ -158,6 +163,35 @@ class OfferingController extends Controller
         }
 
         return $site->instructors()->where('status', 'active')->orderBy('name')->get();
+    }
+
+    /**
+     * The class picture and (owner / assistants) the other fees.
+     */
+    private function saveExtras(OfferingRequest $request, Offering $offering): void
+    {
+        if ($request->hasFile('cover')) {
+            $this->media->storeCover($offering, $request->file('cover'));
+        } elseif ($request->boolean('remove_cover')) {
+            $this->media->removeCover($offering);
+        }
+
+        if ($this->user()->isInstructor() || ! $request->has('fees_sent')) {
+            return;
+        }
+
+        $rows = collect($request->validated('fees') ?? []);
+        $keep = [];
+
+        foreach ($rows->values() as $i => $row) {
+            $fee = $row['id'] ? $offering->fees()->whereKey((int) $row['id'])->first() : null;
+            $fee ??= $offering->fees()->make();
+            $fee->fill(['name' => $row['name'], 'amount' => $row['amount'], 'sort' => $i])->save();
+            $keep[] = $fee->id;
+        }
+
+        // Students on a removed fee go back to the class fee (nullOnDelete).
+        $offering->fees()->whereNotIn('id', $keep)->get()->each->delete();
     }
 
     private function user(): User

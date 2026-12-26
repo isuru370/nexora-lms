@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * The tenant. Not scoped itself.
  */
 #[Fillable([
-    'slug', 'kind', 'display_name', 'subject_line', 'photo_path', 'bio', 'logo_path', 'brand_color',
+    'slug', 'kind', 'display_name', 'banner_link', 'subject_line', 'photo_path', 'bio', 'logo_path', 'brand_color',
     'phone', 'whatsapp', 'status', 'trial_ends_on', 'features', 'custom_domain',
 ])]
 class Teacher extends Model
@@ -62,6 +62,11 @@ class Teacher extends Model
     public function instructors(): HasMany
     {
         return $this->hasMany(User::class)->where('role', Role::Instructor->value);
+    }
+
+    public function bannerUrl(): ?string
+    {
+        return $this->banner_path ? asset('storage/'.$this->banner_path) : null;
     }
 
     public function isInstitute(): bool

@@ -2,6 +2,7 @@
 
 namespace App\Services\Teachers;
 
+use App\Models\Offering;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -89,6 +90,55 @@ class TeacherMedia
         $this->replaceOn($user, 'photo_path', null);
     }
 
+    /**
+     * A class picture, 1280 x 720 (16:9) JPEG.
+     */
+    public function storeCover(Offering $offering, UploadedFile $file): void
+    {
+        $image = $this->cropTo($this->load($file), 1280, 720);
+        $path = $this->save($offering->teacher()->firstOrFail(), "class-{$offering->getKey()}", $image, 'jpg');
+
+        $this->replaceOn($offering, 'cover_path', $path);
+    }
+
+    public function removeCover(Offering $offering): void
+    {
+        $this->replaceOn($offering, 'cover_path', null);
+    }
+
+    /**
+     * The students' dashboard banner, 1600 x 500 JPEG.
+     */
+    public function storeBanner(Teacher $teacher, UploadedFile $file): void
+    {
+        $image = $this->cropTo($this->load($file), 1600, 500);
+
+        $this->replace($teacher, 'banner_path', $this->save($teacher, 'banner', $image, 'jpg'));
+    }
+
+    public function removeBanner(Teacher $teacher): void
+    {
+        $this->replace($teacher, 'banner_path', null);
+    }
+
+    /**
+     * Cover-crop to an exact size, from the middle.
+     */
+    private function cropTo(\GdImage $source, int $width, int $height): \GdImage
+    {
+        $sw = imagesx($source);
+        $sh = imagesy($source);
+        $scale = max($width / $sw, $height / $sh);
+        $cw = (int) round($width / $scale);
+        $ch = (int) round($height / $scale);
+
+        $target = imagecreatetruecolor($width, $height);
+        imagefill($target, 0, 0, imagecolorallocate($target, 255, 255, 255));
+        imagecopyresampled($target, $source, 0, 0, intdiv($sw - $cw, 2), intdiv($sh - $ch, 2), $width, $height, $cw, $ch);
+
+        return $target;
+    }
+
     private function load(UploadedFile $file): \GdImage
     {
         $contents = file_get_contents($file->getRealPath());
@@ -157,7 +207,7 @@ class TeacherMedia
         $this->replaceOn($teacher, $column, $path);
     }
 
-    private function replaceOn(Teacher|User $model, string $column, ?string $path): void
+    private function replaceOn(Teacher|User|Offering $model, string $column, ?string $path): void
     {
         $old = $model->getAttribute($column);
 

@@ -21,6 +21,9 @@ class OfferingRequest extends FormRequest
     {
         $this->merge([
             'fee' => str_replace([',', ' '], '', (string) $this->input('fee')),
+            'fees' => collect((array) $this->input('fees', []))
+                ->map(fn ($row) => [...(array) $row, 'amount' => str_replace([',', ' '], '', (string) ($row['amount'] ?? ''))])
+                ->values()->all(),
             'access_days' => blank($this->input('access_days')) ? null : $this->input('access_days'),
         ]);
     }
@@ -47,6 +50,13 @@ class OfferingRequest extends FormRequest
             'past_lessons_access' => ['required', 'boolean'],
             'grace_days' => ['required', 'integer', 'min:0', 'max:7'],
             'is_published' => ['required', 'boolean'],
+            'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=320,min_height=180'],
+            'remove_cover' => ['nullable', 'boolean'],
+            // Other fees: owner and assistants only.
+            'fees' => $this->user()->isInstructor() ? ['exclude'] : ['nullable', 'array', 'max:10'],
+            'fees.*.id' => ['nullable', 'integer'],
+            'fees.*.name' => ['required', 'string', 'max:60'],
+            'fees.*.amount' => ['required', 'numeric', 'min:0', 'max:1000000'],
             'instructor_id' => $this->choosesInstructor()
                 ? ['nullable', 'integer', Rule::exists('users', 'id')->where(fn ($query) => $query
                     ->where('teacher_id', app(CurrentTeacher::class)->id())

@@ -11,6 +11,7 @@
         MonthStatus::GRANT => ['amber', __('Temporary access')],
         MonthStatus::GRACE => ['amber', __('Grace days')],
         MonthStatus::UNPAID => ['red', __('Not paid')],
+        MonthStatus::FREE_CARD => ['blue', __('Free card')],
     ];
     $today = Month::today()->toDateString();
     // Months a free month can be given for: 6 back, this month and next.
@@ -122,7 +123,11 @@
                         <div class="min-w-0">
                             <p class="font-semibold text-slate-900">{{ $offering->title }}</p>
                             <p class="text-sm text-slate-500">
-                                {{ $offering->feeLabel() }}
+                                @if ($enrolment->feeOption)
+                                    <span class="font-medium text-slate-700">{{ $enrolment->feeOption->label() }}</span>
+                                @else
+                                    {{ $offering->feeLabel() }}
+                                @endif
                                 @if ($offering->instructor) · {{ $offering->instructor->name }} @endif
                                 · {{ __('Joined :date', ['date' => ($enrolment->enrolled_at ?? $enrolment->created_at)?->timezone(config('nexora.display_timezone'))->toFormattedDateString()]) }}
                             </p>
@@ -151,6 +156,18 @@
                                 </div>
                             @endforeach
                         </div>
+                    @endif
+
+                    @if ($active && $canEdit && $offering->fees->isNotEmpty())
+                        <form method="POST" action="{{ route('manage.enrolments.fee', $enrolment) }}" class="flex flex-wrap items-end gap-2 border-t border-slate-100 px-5 py-4 sm:px-6">
+                            @csrf
+                            @method('PUT')
+                            <x-ui.select name="offering_fee_id" :label="__('Fee for this student')" class="min-w-56 flex-1"
+                                :options="$offering->fees->mapWithKeys(fn ($f) => [$f->id => $f->label()])->all()"
+                                :value="$enrolment->offering_fee_id"
+                                :placeholder="__('Class fee · :fee', ['fee' => $offering->feeLabel()])" />
+                            <x-ui.button variant="secondary" icon="check">{{ __('Change fee') }}</x-ui.button>
+                        </form>
                     @endif
 
                     @if ($active)

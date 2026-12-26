@@ -38,6 +38,9 @@ class UpdateSettingsRequest extends FormRequest
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=64,min_height=64'],
             'remove_photo' => ['nullable', 'boolean'],
             'remove_logo' => ['nullable', 'boolean'],
+            'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=800,min_height=200'],
+            'remove_banner' => ['nullable', 'boolean'],
+            'banner_link' => ['nullable', 'url:https,http', 'max:255'],
         ];
     }
 
@@ -51,6 +54,7 @@ class UpdateSettingsRequest extends FormRequest
             'brand_color.regex' => __('Pick a colour.'),
             'photo.dimensions' => __('The photo must be at least 128 × 128 pixels.'),
             'logo.dimensions' => __('The logo must be at least 64 × 64 pixels.'),
+            'banner.dimensions' => __('The banner must be at least 800 × 200 pixels (1600 × 500 is best).'),
         ];
     }
 }

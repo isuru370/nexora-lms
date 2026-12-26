@@ -22,7 +22,7 @@
                     @if ($offering->isClass())
                         <x-ui.input name="month" type="month" :label="__('Month')" :value="$lesson->month" required />
                     @endif
-                    <x-ui.select name="visibility" :label="__('Who can watch')" :options="\App\Http\Controllers\Manage\LessonController::visibilityOptions()" :value="$lesson->visibility->value" />
+                    <x-ui.select name="visibility" :label="__('Who can watch')" :options="\App\Http\Controllers\Manage\LessonController::visibilityOptions($lesson->visibility === \App\Enums\LessonVisibility::Selected)" :value="$lesson->visibility->value" />
                     <x-ui.input name="available_until" type="date" :label="__('Available until')" :value="$lesson->available_until?->toDateString()" :hint="__('Optional')" />
                     <x-ui.input name="duration_minutes" type="number" min="1" :label="__('Length (minutes)')" :value="$lesson->duration_minutes" :hint="__('Optional')" />
                 </div>

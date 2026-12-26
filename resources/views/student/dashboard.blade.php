@@ -1,4 +1,12 @@
 <x-layouts.student :title="__('Home')">
+    @if ($site->bannerUrl())
+        @php $bannerTag = $site->banner_link ? 'a' : 'div'; @endphp
+        <{{ $bannerTag }} @if ($site->banner_link) href="{{ $site->banner_link }}" @endif
+            class="mb-6 block overflow-hidden rounded-3xl bg-slate-100 shadow-card ring-1 ring-slate-200/70">
+            <img src="{{ $site->bannerUrl() }}" alt="{{ $site->display_name }}" class="aspect-[16/5] w-full object-cover">
+        </{{ $bannerTag }}>
+    @endif
+
     <section class="bg-hero relative overflow-hidden rounded-3xl px-6 py-8 sm:px-8 sm:py-10">
         <div class="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]"></div>
         <div class="relative">
@@ -16,9 +24,37 @@
         </div>
     </section>
 
+    @if ($instructors->isNotEmpty())
+        <section class="mt-6">
+            <h2 class="text-base font-semibold text-slate-900">{{ __('Our teachers') }}</h2>
+            {{-- One row that scrolls sideways on small screens. --}}
+            <div class="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:-mx-0 sm:px-0">
+                @foreach ($instructors as $instructor)
+                    <a href="{{ route('student.classes', ['teacher' => $instructor->id]) }}"
+                        class="flex w-40 shrink-0 snap-start flex-col items-center rounded-2xl bg-white p-4 text-center shadow-card ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:shadow-float">
+                        <x-ui.avatar :src="$instructor->photoUrl()" :initials="$instructor->initials()" size="lg" />
+                        <span class="mt-3 line-clamp-2 text-sm font-semibold text-slate-900">{{ $instructor->name }}</span>
+                        @if ($instructor->subject_line)
+                            <span class="mt-0.5 line-clamp-2 text-xs text-slate-500">{{ $instructor->subject_line }}</span>
+                        @endif
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <div class="mt-6 grid gap-4 sm:grid-cols-2">
-        <x-ui.card :title="__('Next live class')">
-            <x-ui.empty-state class="!py-6" icon="video" :title="__('No live classes yet')" :description="__('When your teacher schedules a class, it shows here with a Join button.')" />
+        <x-ui.card :title="__('Next live class')" :padding="$live->isEmpty()">
+            @forelse ($live as $item)
+                @include('student.partials.live-row', ['item' => $item])
+            @empty
+                <x-ui.empty-state class="!py-6" icon="video" :title="__('No live classes yet')" :description="__('When your teacher schedules a class, it shows here with a Join button.')" />
+            @endforelse
+            @if ($live->isNotEmpty())
+                <x-slot:actions>
+                    <a href="{{ route('student.live') }}" class="text-sm font-medium text-accent-700 hover:underline">{{ __('See all') }}</a>
+                </x-slot:actions>
+            @endif
         </x-ui.card>
 
         <x-ui.card :title="__('Continue watching')" :padding="$recent->isEmpty()">

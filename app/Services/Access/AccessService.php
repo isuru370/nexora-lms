@@ -8,6 +8,7 @@ use App\Enums\OldLessonsAccess;
 use App\Models\AccessOverride;
 use App\Models\Enrolment;
 use App\Models\Lesson;
+use App\Models\LiveSession;
 use App\Models\Offering;
 use App\Models\Student;
 use App\Support\Month;
@@ -44,7 +45,7 @@ class AccessService
         return Enrolment::query()
             ->where('student_id', $student->getKey())
             ->where('offering_id', $offering->getKey())
-            ->with(['periods:id,enrolment_id,month', 'overrides'])
+            ->with(['periods:id,enrolment_id,month', 'overrides', 'feeOption'])
             ->first();
     }
 
@@ -80,8 +81,19 @@ class AccessService
             return AccessDecision::deny(AccessDecision::BLOCKED);
         }
 
-        // Enrolled-only lessons, and anything in a free class or course.
-        if ($lesson->visibility === LessonVisibility::Enrolled || (float) $offering->fee <= 0) {
+        // A recording for the students the teacher ticked, and nobody else.
+        if ($lesson->visibility === LessonVisibility::Selected) {
+            return $lesson->chosenStudents()->whereKey($enrolment->student_id)->exists()
+                ? AccessDecision::allow()
+                : AccessDecision::deny(AccessDecision::NOT_CHOSEN);
+        }
+
+        // Enrolled-only lessons, and anything in a free class or course, or
+        // for a student with a free card.
+        $enrolment->setRelation('offering', $offering);
+        $enrolment->loadMissing('feeOption');
+
+        if ($lesson->visibility === LessonVisibility::Enrolled || $enrolment->isFree()) {
             return AccessDecision::allow();
         }
 
@@ -110,6 +122,41 @@ class AccessService
     }
 
     /**
+     * May this student join this live class? Same rules as watching a paid
+     * lesson of that month: enrolled, not blocked, and the month open
+     * (paid, free month, free card, temporary access or grace days).
+     */
+    public function canJoin(?Student $student, LiveSession $session): AccessDecision
+    {
+        $offering = $session->offering;
+        $enrolment = $this->enrolmentFor($student, $offering);
+
+        if ($enrolment === null || ! $enrolment->isActive()) {
+            return AccessDecision::deny($enrolment?->status === EnrolmentStatus::Pending ? AccessDecision::PENDING_PAYMENT : AccessDecision::NOT_ENROLLED);
+        }
+
+        if ($this->activeOverride($enrolment, AccessOverride::BLOCK)) {
+            return AccessDecision::deny(AccessDecision::BLOCKED);
+        }
+
+        $enrolment->setRelation('offering', $offering);
+
+        if ($enrolment->isFree()) {
+            return AccessDecision::allow();
+        }
+
+        if ($offering->isCourse()) {
+            return $enrolment->access_until === null || $enrolment->access_until->toDateString() >= Month::today()->toDateString()
+                ? AccessDecision::allow()
+                : AccessDecision::deny(AccessDecision::EXPIRED);
+        }
+
+        return $this->covers($enrolment, $offering, $session->month())
+            ? AccessDecision::allow()
+            : AccessDecision::deny(AccessDecision::UNPAID_MONTH, $session->month());
+    }
+
+    /**
      * Is this month open for the student?
      *  - a payment period exists (paid online, marked paid, or given free), or
      *  - an active temporary grant, for this or an earlier month, or
@@ -117,7 +164,10 @@ class AccessService
      */
     public function covers(Enrolment $enrolment, Offering $offering, string $month): bool
     {
-        if ($this->paidMonths($enrolment)->contains($month)) {
+        $enrolment->setRelation('offering', $offering);
+        $enrolment->loadMissing('feeOption');
+
+        if ($enrolment->isFree() || $this->paidMonths($enrolment)->contains($month)) {
             return true;
         }
 

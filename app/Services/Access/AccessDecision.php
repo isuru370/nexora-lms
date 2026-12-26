@@ -20,6 +20,8 @@ final class AccessDecision
 
     public const CLASS_ENDED = 'class_ended';
 
+    public const NOT_CHOSEN = 'not_chosen';
+
     private function __construct(
         public readonly bool $allowed,
         public readonly ?string $reason = null,
@@ -56,6 +58,7 @@ final class AccessDecision
             self::BLOCKED => __('Your access was paused by the teacher. Please contact them.'),
             self::UNPAID_MONTH => __('Pay for :month to watch.', ['month' => $this->month ? Month::label($this->month) : __('this month')]),
             self::CLASS_ENDED => __('This class has ended.'),
+            self::NOT_CHOSEN => __('This recording is only for some students. Please ask your teacher.'),
             self::EXPIRED => __('This lesson is no longer available.'),
             default => __('This lesson is not available.'),
         };

@@ -85,7 +85,7 @@ class StudentController extends Controller
 
         $enrolments = $student->enrolments()
             ->whereIn('offering_id', $manageable->pluck('id'))
-            ->with(['offering.instructor', 'periods', 'overrides' => fn ($q) => $q->latest('id')])
+            ->with(['offering.instructor', 'offering.fees', 'feeOption', 'periods', 'overrides' => fn ($q) => $q->latest('id')])
             ->latest('id')
             ->get();
 

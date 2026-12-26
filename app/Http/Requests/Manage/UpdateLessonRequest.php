@@ -29,7 +29,10 @@ class UpdateLessonRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:2000'],
             'video' => ['required', 'string', 'max:300'],
             'month' => [$offering->isClass() ? 'required' : 'nullable', 'date_format:Y-m'],
-            'visibility' => ['required', Rule::enum(LessonVisibility::class)],
+            // "Chosen students" is set from a live class recording, with its list.
+            'visibility' => ['required', $this->route('lesson')?->visibility === LessonVisibility::Selected
+                ? Rule::enum(LessonVisibility::class)
+                : Rule::enum(LessonVisibility::class)->except([LessonVisibility::Selected])],
             'available_until' => ['nullable', 'date'],
             'duration_minutes' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'is_published' => ['required', 'boolean'],

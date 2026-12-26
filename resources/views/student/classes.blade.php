@@ -1,6 +1,17 @@
 <x-layouts.student :title="__('My classes')">
-    <div class="flex items-center justify-between gap-3">
-        <h1 class="text-xl font-semibold tracking-tight text-slate-900">{{ __('My classes') }}</h1>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        @if ($teacher)
+            <div class="flex items-center gap-3">
+                <x-ui.avatar :src="$teacher->photoUrl()" :initials="$teacher->initials()" />
+                <div>
+                    <h1 class="text-xl font-semibold tracking-tight text-slate-900">{{ $teacher->name }}</h1>
+                    @if ($teacher->subject_line) <p class="text-sm text-slate-500">{{ $teacher->subject_line }}</p> @endif
+                </div>
+            </div>
+            <a href="{{ route('student.classes') }}" class="text-sm font-medium text-accent-700 hover:underline">{{ __('All classes') }}</a>
+        @else
+            <h1 class="text-xl font-semibold tracking-tight text-slate-900">{{ __('My classes') }}</h1>
+        @endif
     </div>
 
     @if ($enrolments->isEmpty())
