@@ -62,6 +62,7 @@ class LiveSchedule
         });
 
         $this->prepareZoom($offering);
+        $this->syncClassDates($offering);
 
         return $series;
     }
@@ -105,6 +106,7 @@ class LiveSchedule
         });
 
         $this->prepareZoom($series->offering);
+        $this->syncClassDates($series->offering);
 
         return $result;
     }
@@ -120,8 +122,29 @@ class LiveSchedule
         $removed = $series->sessions()->whereIn('id', $days->modelKeys())->delete();
 
         AuditLogger::log('live.series_ended', $series, ['removed' => $removed]);
+        $this->syncClassDates($series->offering);
 
         return $removed;
+    }
+
+    /**
+     * A live class's "Starts on" / "Ends on" follow its class days: the
+     * first and the last day (Sri Lanka dates). Not for videos-only classes.
+     */
+    public function syncClassDates(Offering $offering): void
+    {
+        if (! $offering->isLive()) {
+            return;
+        }
+
+        $first = $offering->liveSessions()->min('starts_at');
+        $last = $offering->liveSessions()->max('starts_at');
+        $tz = config('nexora.display_timezone');
+
+        $offering->forceFill([
+            'starts_on' => $first ? CarbonImmutable::parse($first, 'UTC')->setTimezone($tz)->toDateString() : null,
+            'ends_on' => $last ? CarbonImmutable::parse($last, 'UTC')->setTimezone($tz)->toDateString() : null,
+        ])->save();
     }
 
     /**
@@ -146,6 +169,7 @@ class LiveSchedule
             $session = $offering->liveSessions()->create($fields);
             AuditLogger::log('live.day_added', $session);
             $this->prepareZoom($offering);
+            $this->syncClassDates($offering);
 
             return $session->refresh();
         }
@@ -166,6 +190,7 @@ class LiveSchedule
 
         $this->zoom->update($session);
         $this->prepareZoom($offering);
+        $this->syncClassDates($offering);
 
         return $session->refresh();
     }

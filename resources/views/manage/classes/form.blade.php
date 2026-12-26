@@ -101,7 +101,7 @@
                 <x-ui.textarea name="description" :label="__('Description')" :value="$offering->description" :max="2000" rows="4"
                     :placeholder="__('What students will learn, class times, what is included…')" />
 
-                <div class="grid gap-5 sm:grid-cols-2">
+                <div class="grid gap-5 sm:grid-cols-2" x-show="delivery === 'recorded'">
                     <x-ui.input name="starts_on" type="date" :label="__('Starts on')" :value="$offering->starts_on?->toDateString()" :hint="__('Optional')" />
                     <x-ui.input name="ends_on" type="date" :label="__('Ends on')" :value="$offering->ends_on?->toDateString()" :hint="__('Optional')" />
                 </div>

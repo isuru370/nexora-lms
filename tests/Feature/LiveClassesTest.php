@@ -446,4 +446,28 @@ class LiveClassesTest extends TestCase
         ]);
         $this->actingAs($other)->get($this->url("live/{$first->id}/start"))->assertNotFound();
     }
+
+    public function test_a_live_class_takes_its_dates_from_its_class_days(): void
+    {
+        $this->schedule(['starts_on' => '2027-01-20', 'ends_on' => '2027-11-30']);
+        $class = fn () => $this->in(fn () => $this->chemistry->fresh());
+
+        $this->assertSame('2027-01-22', $class()->starts_on->toDateString()); // first Friday
+        $this->assertSame('2027-11-26', $class()->ends_on->toDateString());   // last Friday
+
+        // A day added after the schedule moves the end.
+        $this->actingAs($this->nimal)->post($this->url("classes/{$this->chemistry->id}/live/day"), [
+            'date' => '2027-12-10', 'start_time' => '08:00', 'end_time' => '12:00', 'zoom_join_url' => self::ZOOM,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('2027-12-10', $class()->ends_on->toDateString());
+
+        // Typed dates are ignored for a live class.
+        $this->actingAs($this->nimal)->put($this->url("classes/{$this->chemistry->id}"), [
+            'title' => 'Chemistry 2027', 'subject' => 'Chemistry', 'fee' => '2500', 'delivery' => 'live',
+            'starts_on' => '2030-01-01', 'ends_on' => '2030-02-01',
+            'old_lessons_access' => 'forever', 'past_lessons_access' => '0', 'grace_days' => '0', 'is_published' => '1',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('2027-01-22', $class()->starts_on->toDateString());
+        $this->assertSame('2027-12-10', $class()->ends_on->toDateString());
+    }
 }

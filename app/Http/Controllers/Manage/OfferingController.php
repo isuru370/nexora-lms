@@ -136,6 +136,7 @@ class OfferingController extends Controller
         }
 
         $offering->update($data);
+        $this->schedule->syncClassDates($offering);
         $this->saveExtras($request, $offering);
 
         AuditLogger::log('offering.updated', $offering, array_keys($offering->getChanges()));
@@ -179,6 +180,11 @@ class OfferingController extends Controller
     private function normalise(array $data, OfferingType $type): array
     {
         unset($data['type'], $data['cover'], $data['remove_cover'], $data['fees'], $data['schedule']);
+
+        if (($data['delivery'] ?? null) === 'live') {
+            // Set from the class days (LiveSchedule::syncClassDates).
+            unset($data['starts_on'], $data['ends_on']);
+        }
         $data['type'] = $type;
 
         if ($type === OfferingType::Course) {
