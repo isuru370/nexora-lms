@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Student;
 
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
+use App\Models\Banner;
 use App\Models\Enrolment;
 use App\Models\LessonView;
 use App\Models\Offering;
@@ -31,6 +32,7 @@ class DashboardController extends Controller
 
         return view('student.dashboard', [
             'site' => $site,
+            'banners' => Banner::query()->showing()->ordered()->with('offering')->get(),
             // Institute teachers with a published class, for the teachers row.
             'instructors' => $site->isInstitute()
                 ? User::query()->where('teacher_id', $site->id)->where('role', Role::Instructor->value)->where('status', 'active')

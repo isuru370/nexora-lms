@@ -40,7 +40,7 @@ class SettingsController extends Controller
         $teacher = $current->require();
 
         $teacher->update($request->safe()->only([
-            'display_name', 'subject_line', 'bio', 'whatsapp', 'brand_color', 'sidebar_color', 'banner_link',
+            'display_name', 'subject_line', 'bio', 'whatsapp', 'brand_color', 'sidebar_color',
         ]));
 
         if ($request->hasFile('photo')) {
@@ -53,12 +53,6 @@ class SettingsController extends Controller
             $media->storeLogo($teacher, $request->file('logo'));
         } elseif ($request->boolean('remove_logo')) {
             $media->removeLogo($teacher);
-        }
-
-        if ($request->hasFile('banner')) {
-            $media->storeBanner($teacher, $request->file('banner'));
-        } elseif ($request->boolean('remove_banner')) {
-            $media->removeBanner($teacher);
         }
 
         AuditLogger::log('teacher.settings_updated', $teacher, array_keys($teacher->getChanges()));

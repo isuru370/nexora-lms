@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Enums\SiteKind;
+use App\Models\Banner;
 use App\Models\Enrolment;
 use App\Models\Offering;
 use App\Models\OfferingFee;
@@ -67,29 +68,70 @@ class BannerCoversFeesTest extends TestCase
         return app(CurrentTeacher::class)->runAs($this->site, fn () => Enrolment::query()->with('feeOption', 'offering')->firstOrFail());
     }
 
-    public function test_owner_uploads_a_banner_with_a_link_and_students_see_it(): void
+    private function banners()
     {
-        $this->actingAs($this->admin)->put($this->tenantUrl('apex', 'manage/settings'), [
-            'display_name' => 'Apex Institute',
-            'banner' => UploadedFile::fake()->image('b.jpg', 2000, 700),
-            'banner_link' => 'https://apex.example.com/seminar',
-        ])->assertSessionHasNoErrors();
-
-        $this->site->refresh();
-        Storage::disk('public')->assertExists($this->site->banner_path);
-        [$w, $h] = getimagesizefromstring(Storage::disk('public')->get($this->site->banner_path));
-        $this->assertSame([1600, 500], [$w, $h]);
-
-        $this->actingAs($this->amaya)->get($this->tenantUrl('apex', 'dashboard'))
-            ->assertOk()->assertSee($this->site->bannerUrl())->assertSee('https://apex.example.com/seminar');
+        return app(CurrentTeacher::class)->runAs($this->site, fn () => Banner::query()->ordered()->get());
     }
 
-    public function test_a_too_small_banner_is_refused(): void
+    private function addBanner(array $fields = [])
     {
-        $this->actingAs($this->admin)->put($this->tenantUrl('apex', 'manage/settings'), [
-            'display_name' => 'Apex Institute',
-            'banner' => UploadedFile::fake()->image('b.jpg', 300, 100),
-        ])->assertSessionHasErrors('banner');
+        return $this->actingAs($this->admin)->post($this->tenantUrl('apex', 'manage/settings/banners'), [
+            'image' => UploadedFile::fake()->image('b.jpg', 2000, 700), 'link_type' => 'none', 'is_active' => '1', ...$fields,
+        ]);
+    }
+
+    public function test_owner_adds_banners_with_quick_links_and_students_see_a_slider(): void
+    {
+        $this->addBanner(['link_type' => 'url', 'url' => 'https://apex.example.com/seminar', 'button_text' => 'Register'])->assertSessionHasNoErrors();
+        $this->addBanner(['link_type' => 'class', 'offering_id' => $this->chemistry->id])->assertSessionHasNoErrors();
+        $this->addBanner(['link_type' => 'page', 'page' => 'live'])->assertSessionHasNoErrors();
+
+        [$first, $second, $third] = $this->banners()->all();
+        Storage::disk('public')->assertExists($first->image_path);
+        [$w, $h] = getimagesizefromstring(Storage::disk('public')->get($first->image_path));
+        $this->assertSame([1600, 500], [$w, $h]);
+        $this->assertNull($second->url); // only the chosen kind of link is kept
+
+        $this->actingAs($this->amaya)->get($this->tenantUrl('apex', 'dashboard'))->assertOk()
+            ->assertSee($first->imageUrl())->assertSee('https://apex.example.com/seminar')->assertSee('Register')
+            ->assertSee($this->tenantUrl('apex', 'classes/'.$this->chemistry->slug))
+            ->assertSee($this->tenantUrl('apex', 'live'))
+            ->assertSee('aria-roledescription="carousel"', false);
+    }
+
+    public function test_banners_are_ordered_switched_off_dated_and_limited_to_five(): void
+    {
+        $this->addBanner();
+        $this->addBanner(['ends_on' => now()->subDay()->toDateString()]); // already over
+        [$a, $b] = $this->banners()->all();
+
+        $this->actingAs($this->admin)->put($this->tenantUrl('apex', "manage/settings/banners/{$b->id}/move"), ['direction' => 'up']);
+        $this->assertSame([$b->id, $a->id], $this->banners()->pluck('id')->all());
+
+        $this->actingAs($this->admin)->put($this->tenantUrl('apex', "manage/settings/banners/{$a->id}/toggle"));
+        $this->actingAs($this->amaya)->get($this->tenantUrl('apex', 'dashboard'))->assertOk()
+            ->assertDontSee($a->imageUrl())->assertDontSee($b->imageUrl());
+
+        foreach (range(1, 3) as $n) {
+            $this->addBanner()->assertSessionHasNoErrors();
+        }
+        $this->addBanner()->assertSessionHasErrors('banner');
+        $this->assertCount(5, $this->banners());
+
+        $this->actingAs($this->admin)->delete($this->tenantUrl('apex', "manage/settings/banners/{$a->id}"));
+        Storage::disk('public')->assertMissing($a->image_path);
+    }
+
+    public function test_bad_banners_are_refused(): void
+    {
+        $this->actingAs($this->admin)->post($this->tenantUrl('apex', 'manage/settings/banners'), [
+            'image' => UploadedFile::fake()->image('b.jpg', 300, 100), 'link_type' => 'none',
+        ])->assertSessionHasErrors('image');
+        $this->addBanner(['link_type' => 'class'])->assertSessionHasErrors('offering_id');
+        $this->addBanner(['link_type' => 'url', 'url' => 'not a link'])->assertSessionHasErrors('url');
+
+        // Only the owner.
+        $this->actingAs($this->nimal)->get($this->tenantUrl('apex', 'manage/settings/banners/create'))->assertForbidden();
     }
 
     public function test_the_dashboard_lists_the_institute_teachers_and_links_to_their_classes(): void

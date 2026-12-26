@@ -112,6 +112,12 @@ Old one-time codes are deleted every night (`model:prune`, 03:10): the server ne
 - **Class picture:** on the class form (cut to 1280 × 720), shown on class cards.
 - **Other fees:** on the class form (owner and assistants only) a class can have more fees besides its own, e.g. *Sibling discount 2,000*, *Free card 0*. A student starts on the class fee; on the Students page the owner or an assistant gives them another (`enrolments.offering_fee_id`). A fee of 0 is a **free card**: every month is open without paying. Removing a fee puts its students back on the class fee. The student sees *Your fee* on the class page.
 
+## Students' home page banners (slider)
+
+- **Settings → Banner & colour → Add a banner** (owner): up to **5** pictures (cut to 1600 × 500), `banners` table. When a student taps one: **Nothing**, **A class** (its page, if published), **A page** (All classes, My classes, Live classes, WhatsApp us), or **Any link** (new tab). An optional **button** on the picture (e.g. *Join now*). Optional **From / To** dates (Sri Lanka date), **On / Off**, ↑ ↓ order.
+- The student home page shows them as a slider: every 5 s (not with *reduce motion*, paused on hover / focus), dots, arrows, swipe. One banner: no slider.
+- Migration `000011` moves the old single banner (`teachers.banner_path` / `banner_link`) to the first slide and drops those columns.
+
 ## Theme colours and white-label
 
 - **Settings → Banner & colour** (owner): two colours. **Main colour** (`brand_color`) is used for buttons, links and highlights. **Menu colour** (`sidebar_color`) is used for the side menu, the login panel and the site's hero. There are 8 ready-made themes, a custom picker and a preview. Both colours must be dark enough for white text (contrast ≥ 3 and ≥ 7). `App\Support\Theme` mixes every shade and writes them as `--color-accent-*` / `--color-ink-*` on `:root` of every site page (site, login, student, panel).
