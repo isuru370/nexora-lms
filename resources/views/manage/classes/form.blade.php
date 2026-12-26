@@ -2,11 +2,14 @@
     $editing = $offering->exists;
     $type = old('type', $offering->type?->value ?? 'class');
     $mediums = \App\Models\Offering::MEDIUMS;
+    $delivery = old('delivery', $offering->delivery ?? 'live');
+    $weekdayNames = [1 => __('Mon'), 2 => __('Tue'), 3 => __('Wed'), 4 => __('Thu'), 5 => __('Fri'), 6 => __('Sat'), 7 => __('Sun')];
+    $chosenDays = array_map('intval', old('schedule.weekdays', []));
 @endphp
 
 <x-layouts.manage :title="$editing ? __('Edit :title', ['title' => $offering->title]) : __('New class')">
     <form method="POST" action="{{ $editing ? route('manage.classes.update', $offering) : route('manage.classes.store') }}"
-          enctype="multipart/form-data" class="mx-auto max-w-3xl space-y-6" x-data="{ type: @js($type) }">
+          enctype="multipart/form-data" class="mx-auto max-w-3xl space-y-6" x-data="{ type: @js($type), delivery: @js($delivery), addSchedule: @js((bool) old('add_schedule', true)) }">
         @csrf
         @if ($editing)
             @method('PUT')
@@ -36,6 +39,29 @@
                 @error('type') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
             </x-ui.card>
         @endunless
+
+        <x-ui.card :title="__('How is it taught?')">
+            <div class="grid gap-3 sm:grid-cols-2">
+                @foreach ([
+                    ['value' => 'live', 'icon' => 'video', 'title' => __('Live on Zoom'), 'text' => __('Class days on a schedule. Add the YouTube recording after each day.')],
+                    ['value' => 'recorded', 'icon' => 'play', 'title' => __('Videos only'), 'text' => __('No schedule. You add YouTube videos as lessons.')],
+                ] as $option)
+                    <label class="relative flex cursor-pointer gap-3 rounded-2xl p-4 ring-1 transition"
+                           x-bind:class="delivery === '{{ $option['value'] }}' ? 'bg-accent-50/60 ring-2 ring-accent-500' : 'ring-slate-200 hover:bg-slate-50'">
+                        <input type="radio" name="delivery" value="{{ $option['value'] }}" class="sr-only" x-model="delivery">
+                        <span class="grid size-10 shrink-0 place-items-center rounded-xl"
+                              x-bind:class="delivery === '{{ $option['value'] }}' ? 'bg-accent-600 text-white' : 'bg-slate-100 text-slate-500'">
+                            <x-ui.icon :name="$option['icon']" class="size-5" />
+                        </span>
+                        <span>
+                            <span class="block font-semibold text-slate-900">{{ $option['title'] }}</span>
+                            <span class="mt-0.5 block text-sm text-slate-500">{{ $option['text'] }}</span>
+                        </span>
+                    </label>
+                @endforeach
+            </div>
+            @error('delivery') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+        </x-ui.card>
 
         <x-ui.card :title="__('Details')">
             <div class="space-y-5">
@@ -145,6 +171,41 @@
                 <input type="hidden" name="grace_days" value="0">
             </div>
         </template>
+
+        @unless ($editing)
+            <div x-show="delivery === 'live'" x-cloak>
+                <x-ui.card :title="__('Live schedule')" :description="__('Every class day is made now. Zoom meetings are made :days days before each day. You can change, cancel or add days later.', ['days' => config('nexora.zoom.days_ahead')])">
+                    <input type="hidden" name="add_schedule" value="0">
+                    <label class="flex cursor-pointer items-center gap-3 text-sm font-medium text-slate-700">
+                        <input type="checkbox" name="add_schedule" value="1" x-model="addSchedule" class="size-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500">
+                        {{ __('Make the schedule now') }}
+                    </label>
+
+                    <div x-show="addSchedule" class="mt-5 space-y-5">
+                        <div class="grid gap-5 sm:grid-cols-2">
+                            <x-ui.input name="schedule[starts_on]" type="date" :label="__('From')" x-bind:required="delivery === 'live' && addSchedule" />
+                            <x-ui.input name="schedule[ends_on]" type="date" :label="__('To')" :hint="__('Up to :years years.', ['years' => \App\Services\Live\LiveSchedule::MAX_YEARS])" x-bind:required="delivery === 'live' && addSchedule" />
+                        </div>
+                        <fieldset>
+                            <legend class="text-sm font-medium text-slate-700">{{ __('Days') }}</legend>
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                @foreach ($weekdayNames as $n => $name)
+                                    <label class="cursor-pointer select-none">
+                                        <input type="checkbox" name="schedule[weekdays][]" value="{{ $n }}" class="peer sr-only" @checked(in_array($n, $chosenDays, true))>
+                                        <span class="block rounded-xl px-3.5 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200 transition peer-checked:bg-accent-600 peer-checked:text-white peer-checked:ring-accent-600 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500">{{ $name }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('schedule.weekdays') <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </fieldset>
+                        <div class="grid gap-5 sm:grid-cols-2">
+                            <x-ui.input name="schedule[start_time]" type="time" :label="__('Starts at')" value="08:00" />
+                            <x-ui.input name="schedule[end_time]" type="time" :label="__('Ends at')" value="12:00" />
+                        </div>
+                    </div>
+                </x-ui.card>
+            </div>
+        @endunless
 
         <x-ui.card>
             <x-ui.toggle name="is_published" :checked="$offering->is_published"

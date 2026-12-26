@@ -9,18 +9,22 @@ use App\Http\Controllers\Manage\Concerns\ChecksOfferingAccess;
 use App\Http\Requests\Manage\OfferingRequest;
 use App\Models\Offering;
 use App\Models\User;
+use App\Services\Live\LiveSchedule;
 use App\Services\Teachers\TeacherMedia;
 use App\Support\AuditLogger;
 use App\Tenancy\CurrentTeacher;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class OfferingController extends Controller
 {
     use ChecksOfferingAccess;
 
-    public function __construct(private TeacherMedia $media) {}
+    public function __construct(private TeacherMedia $media, private LiveSchedule $schedule) {}
 
     public function index(): View
     {
@@ -55,6 +59,11 @@ class OfferingController extends Controller
 
     public function store(OfferingRequest $request): RedirectResponse
     {
+        $schedule = $request->validated('schedule');
+        if ($schedule) {
+            $this->checkSchedule($schedule);
+        }
+
         $data = $this->normalise($request->validated(), OfferingType::from($request->validated('type')));
         $data['slug'] = Offering::uniqueSlug($data['title']);
         if ($this->user()->isInstructor()) {
@@ -67,18 +76,38 @@ class OfferingController extends Controller
 
         AuditLogger::log('offering.created', $offering, ['title' => $offering->title]);
 
+        if ($schedule) {
+            $days = $this->schedule->createSeries($offering, $schedule, $this->user())->sessions()->count();
+
+            return redirect()->route('manage.classes.show', $offering)
+                ->with('status', trans_choice('{1} :title is ready with 1 class day.|[2,*] :title is ready with :count class days.', $days, ['title' => $offering->title, 'count' => $days]));
+        }
+
         return redirect()->route('manage.classes.show', $offering)
-            ->with('status', __(':title is ready. Now add your first lessons.', ['title' => $offering->title]));
+            ->with('status', $offering->isLive()
+                ? __(':title is ready. Now make its schedule.', ['title' => $offering->title])
+                : __(':title is ready. Now add your first lessons.', ['title' => $offering->title]));
     }
 
-    public function show(Offering $offering): View
+    public function show(Request $request, Offering $offering): View
     {
         $this->ensureManageable($offering);
 
         $lessons = $offering->lessons()->ordered()->get();
+        $tab = $offering->isLive() && $request->query('tab') !== 'videos' ? 'schedule' : 'videos';
+        $past = $request->query('show') === 'past';
+        $now = CarbonImmutable::now();
 
         return view('manage.classes.show', [
             'offering' => $offering,
+            'tab' => $tab,
+            'past' => $past,
+            'sessions' => $tab === 'schedule' ? $offering->liveSessions()
+                ->withCount('attendances')->with(['recording', 'offering'])
+                ->when($past, fn ($q) => $q->where('ends_at', '<=', $now)->latest('starts_at'),
+                    fn ($q) => $q->where('ends_at', '>', $now)->orderBy('starts_at'))
+                ->paginate(20)->withQueryString() : null,
+            'series' => $tab === 'schedule' ? $offering->liveSeries()->withCount('sessions')->latest('id')->get() : collect(),
             'lessonGroups' => $offering->isClass() ? $lessons->groupBy('month') : collect(['' => $lessons]),
             'lessonsCount' => $lessons->count(),
             'studentsCount' => $offering->enrolments()->where('status', EnrolmentStatus::Active->value)->count(),
@@ -133,9 +162,23 @@ class OfferingController extends Controller
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
+    /**
+     * The schedule's mistakes, shown on the class form's schedule fields.
+     *
+     * @param  array<string, mixed>  $schedule
+     */
+    private function checkSchedule(array $schedule): void
+    {
+        try {
+            $this->schedule->dates($schedule);
+        } catch (ValidationException $e) {
+            throw ValidationException::withMessages(collect($e->errors())->mapWithKeys(fn ($messages, $key) => ['schedule.'.$key => $messages])->all());
+        }
+    }
+
     private function normalise(array $data, OfferingType $type): array
     {
-        unset($data['type'], $data['cover'], $data['remove_cover'], $data['fees']);
+        unset($data['type'], $data['cover'], $data['remove_cover'], $data['fees'], $data['schedule']);
         $data['type'] = $type;
 
         if ($type === OfferingType::Course) {

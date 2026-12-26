@@ -29,17 +29,24 @@ class LiveController extends Controller
     public function __construct(private LiveSchedule $schedule) {}
 
     /**
-     * Every class I manage: the next days, and finished days with no recording yet.
+     * Today's classes (of the classes I manage), the next few days, and
+     * finished days with no recording yet.
      */
     public function index(): View
     {
         $offeringIds = Offering::query()->manageableBy($this->user())->pluck('id');
         $now = CarbonImmutable::now();
+        $today = $now->setTimezone(config('nexora.display_timezone'));
+
+        $todays = LiveSession::query()->whereIn('offering_id', $offeringIds)
+            ->whereBetween('starts_at', [$today->startOfDay()->utc(), $today->endOfDay()->utc()])
+            ->with('offering')->withCount('attendances')
+            ->orderBy('starts_at')->get();
 
         $upcoming = LiveSession::query()->whereIn('offering_id', $offeringIds)
-            ->notCancelled()->where('ends_at', '>', $now)
+            ->notCancelled()->where('starts_at', '>', $today->endOfDay()->utc())
             ->with('offering')->withCount('attendances')
-            ->orderBy('starts_at')->limit(20)->get();
+            ->orderBy('starts_at')->limit(5)->get();
 
         $needRecording = LiveSession::query()->whereIn('offering_id', $offeringIds)
             ->notCancelled()->where('ends_at', '<=', $now)->whereNull('lesson_id')
@@ -47,30 +54,17 @@ class LiveController extends Controller
             ->with('offering')->withCount('attendances')
             ->latest('starts_at')->limit(20)->get();
 
-        return view('manage.live.index', compact('upcoming', 'needRecording'));
+        return view('manage.live.index', compact('todays', 'upcoming', 'needRecording'));
     }
 
     /**
-     * One class: its schedules and days.
+     * Old link: the schedule now lives on the class page.
      */
-    public function forClass(Request $request, Offering $offering): View
+    public function forClass(Request $request, Offering $offering): RedirectResponse
     {
         $this->ensureManageable($offering);
-        $now = CarbonImmutable::now();
-        $past = $request->query('show') === 'past';
 
-        $sessions = $offering->liveSessions()
-            ->withCount('attendances')->with(['recording', 'offering'])
-            ->when($past, fn ($q) => $q->where('ends_at', '<=', $now)->latest('starts_at'),
-                fn ($q) => $q->where('ends_at', '>', $now)->orderBy('starts_at'))
-            ->paginate(20)->withQueryString();
-
-        return view('manage.live.class', [
-            'offering' => $offering,
-            'sessions' => $sessions,
-            'series' => $offering->liveSeries()->withCount('sessions')->latest('id')->get(),
-            'past' => $past,
-        ]);
+        return redirect()->route('manage.classes.show', [$offering, ...$request->only('show')]);
     }
 
     public function createSeries(Offering $offering): View
@@ -86,7 +80,7 @@ class LiveController extends Controller
 
         $series = $this->schedule->createSeries($offering, $this->validateSeries($request), $this->user());
 
-        return redirect()->route('manage.live.class', $offering)
+        return redirect()->route('manage.classes.show', $offering)
             ->with('status', trans_choice('{1} 1 class day was added.|[2,*] :count class days were added.', $series->sessions()->count(), ['count' => $series->sessions()->count()]));
     }
 
@@ -107,7 +101,7 @@ class LiveController extends Controller
 
         $result = $this->schedule->updateSeries($series, $this->validateSeries($request), $request->boolean('include_edited'));
 
-        return redirect()->route('manage.live.class', $series->offering)
+        return redirect()->route('manage.classes.show', $series->offering)
             ->with('status', __('Schedule changed: :changed days from today on were updated; days already over were not touched.', ['changed' => $result['changed']])
                 .($result['kept'] ? ' '.__(':kept days were kept (changed one by one, or already have attendance).', ['kept' => $result['kept']]) : ''));
     }
@@ -117,7 +111,7 @@ class LiveController extends Controller
         $this->ensureManageable($series->offering);
         $removed = $this->schedule->endSeries($series);
 
-        return redirect()->route('manage.live.class', $series->offering)
+        return redirect()->route('manage.classes.show', $series->offering)
             ->with('status', __(':count days still to come were removed. Days already over stay.', ['count' => $removed]));
     }
 
@@ -133,7 +127,7 @@ class LiveController extends Controller
         $this->ensureManageable($offering);
         $this->schedule->saveDay($offering, $this->validateDay($request));
 
-        return redirect()->route('manage.live.class', $offering)->with('status', __('Class day added.'));
+        return redirect()->route('manage.classes.show', $offering)->with('status', __('Class day added.'));
     }
 
     public function show(LiveSession $session, LiveRecording $recording): View
@@ -204,9 +198,36 @@ class LiveController extends Controller
             : __('Zoom did not work: :error', ['error' => $session->fresh()->zoom_error]));
     }
 
+    /**
+     * ▶ Start: the teacher opens Zoom as the host.
+     */
+    public function start(LiveSession $session, ZoomSync $zoom): RedirectResponse
+    {
+        $this->ensureManageable($session->offering);
+
+        if ($session->cancelled_at !== null) {
+            return back()->withErrors(['live' => __('This day was cancelled. Put it back on first.')]);
+        }
+
+        $session->load('offering.instructor');
+        $url = $zoom->startUrl($session);
+
+        if ($url === null) {
+            return back()->withErrors(['live' => __('This day has no Zoom link yet. Edit the day and paste one.')]);
+        }
+
+        AuditLogger::log('live.started', $session);
+
+        return redirect()->away($url);
+    }
+
     public function recording(Request $request, LiveSession $session, LiveRecording $recording): RedirectResponse
     {
         $this->ensureManageable($session->offering);
+
+        if (! $session->canHaveRecording()) {
+            return back()->withErrors(['video' => __('Add the recording after the class is over.')]);
+        }
 
         $data = $request->validate([
             'video' => ['required', 'string', 'max:300'],

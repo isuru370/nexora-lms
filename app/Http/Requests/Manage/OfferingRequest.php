@@ -25,6 +25,7 @@ class OfferingRequest extends FormRequest
                 ->map(fn ($row) => [...(array) $row, 'amount' => str_replace([',', ' '], '', (string) ($row['amount'] ?? ''))])
                 ->values()->all(),
             'access_days' => blank($this->input('access_days')) ? null : $this->input('access_days'),
+            'delivery' => $this->input('delivery', $this->route('offering')?->delivery ?? 'recorded'),
         ]);
     }
 
@@ -34,8 +35,23 @@ class OfferingRequest extends FormRequest
     public function rules(): array
     {
         $creating = $this->route('offering') === null;
+        // A new live class may bring its first schedule with it.
+        $schedule = $creating && $this->input('delivery') === 'live' && $this->boolean('add_schedule')
+            ? [
+                'schedule' => ['required', 'array'],
+                'schedule.starts_on' => ['required', 'date'],
+                'schedule.ends_on' => ['required', 'date'],
+                'schedule.weekdays' => ['required', 'array', 'min:1'],
+                'schedule.weekdays.*' => ['integer', 'between:1,7'],
+                'schedule.start_time' => ['required', 'date_format:H:i'],
+                'schedule.end_time' => ['required', 'date_format:H:i'],
+            ]
+            : ['schedule' => ['exclude']];
 
         return [
+            ...$schedule,
+            'add_schedule' => ['exclude'],
+            'delivery' => ['required', Rule::in(['live', 'recorded'])],
             'type' => [$creating ? 'required' : 'prohibited', Rule::enum(OfferingType::class)],
             'title' => ['required', 'string', 'max:120'],
             'subject' => ['required', 'string', 'max:80'],

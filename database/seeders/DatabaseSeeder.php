@@ -141,12 +141,14 @@ class DatabaseSeeder extends Seeder
             $first?->fees()->firstOrCreate(['name' => 'Sibling discount'], ['amount' => 2000, 'sort' => 0]);
             $first?->fees()->firstOrCreate(['name' => 'Free card'], ['amount' => 0, 'sort' => 1]);
 
-            // A live schedule on the first class: every Friday 8.00 - 12.00 for two months.
+            // The first class is live: every Friday (and today's weekday, so
+            // "Today" has a class) 8.00 - 12.00, from two weeks ago for two months.
             if ($first && ! $first->liveSeries()->exists()) {
+                $first->update(['delivery' => 'live']);
                 app(LiveSchedule::class)->createSeries($first, [
-                    'starts_on' => now()->toDateString(),
+                    'starts_on' => now()->subWeeks(2)->toDateString(),
                     'ends_on' => now()->addMonths(2)->toDateString(),
-                    'weekdays' => [5],
+                    'weekdays' => array_values(array_unique([5, now(config('nexora.display_timezone'))->isoWeekday()])),
                     'start_time' => '08:00',
                     'end_time' => '12:00',
                     'zoom_join_url' => 'https://zoom.us/j/0000000000', // demo link

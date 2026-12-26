@@ -106,6 +106,7 @@ Route::middleware('tenant')->group(function () {
             Route::get('live/{session}/edit', [Manage\LiveController::class, 'editDay'])->name('live.day.edit');
             Route::put('live/{session}', [Manage\LiveController::class, 'updateDay'])->name('live.day.update');
             Route::put('live/{session}/cancel', [Manage\LiveController::class, 'cancel'])->name('live.cancel');
+            Route::get('live/{session}/start', [Manage\LiveController::class, 'start'])->middleware('throttle:20,1')->name('live.start');
             Route::put('live/{session}/recording', [Manage\LiveController::class, 'recording'])->name('live.recording');
             Route::post('live/{session}/zoom', [Manage\LiveController::class, 'zoom'])->middleware('throttle:20,1')->name('live.zoom');
         });

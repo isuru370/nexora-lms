@@ -22,7 +22,9 @@ use Illuminate\Validation\ValidationException;
  */
 class LiveSchedule
 {
-    public const MAX_DAYS = 400;
+    public const MAX_DAYS = 2000;
+
+    public const MAX_YEARS = 5;
 
     public function __construct(private ZoomSync $zoom) {}
 
@@ -183,8 +185,8 @@ class LiveSchedule
             throw ValidationException::withMessages(['ends_on' => __('The end date must be on or after the start date.')]);
         }
 
-        if ($from->diffInDays($to) > 550) {
-            throw ValidationException::withMessages(['ends_on' => __('A schedule can be at most 18 months long.')]);
+        if ($to->greaterThan($from->addYears(self::MAX_YEARS))) {
+            throw ValidationException::withMessages(['ends_on' => __('A schedule can be at most :years years long.', ['years' => self::MAX_YEARS])]);
         }
 
         $weekdays = array_map('intval', $data['weekdays']);

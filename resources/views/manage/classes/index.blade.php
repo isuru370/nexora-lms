@@ -33,7 +33,7 @@
 
                                 <h3 class="mt-4 text-base font-semibold text-slate-900 group-hover:text-accent-700">{{ $offering->title }}</h3>
                                 <p class="mt-1 text-sm text-slate-500">
-                                    {{ $offering->type->label() }}
+                                    {{ $offering->type->label() }} · {{ $offering->isLive() ? __('Live on Zoom') : __('Videos only') }}
                                     @if ($offering->grade) · {{ $offering->grade }} @endif
                                     @if ($offering->mediumLabel()) · {{ $offering->mediumLabel() }} @endif
                                 </p>

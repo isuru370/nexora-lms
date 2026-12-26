@@ -114,13 +114,17 @@ Old one-time codes are deleted every night (`model:prune`, 03:10): the server ne
 
 ## Live classes (Zoom)
 
-Panel → **Live classes**, or a class → **Live classes**. Every teacher can do this for their own classes (the `lessons` permission).
+A class is **Live on Zoom** or **Videos only** (`offerings.delivery`), chosen when it is made. Every teacher can do this for their own classes (the `lessons` permission).
 
-1. **New schedule**: from / to date, start / end time, days (e.g. every Friday 8.00 – 12.00 from 20 Jan to 30 Nov) and the Zoom link → one class day per date (`live_sessions`, times stored in UTC). **One day** adds a single day.
-2. **Edit schedule** changes only days that have not started; days that are over keep their attendance and recording. Days changed one by one are kept unless *Also change the days I changed one by one* is on. **Remove days still to come** ends a schedule.
-3. Students see the coming days (Live tab, dashboard). **Join Zoom** opens 15 minutes before the start, only for students whose month is open (paid, free month, free card, temporary access, grace). The Zoom link is never in a page: `/live/{id}/join` checks access, notes attendance (`live_attendances`), then redirects. Not paid: *Pay to join*.
-4. Status (worked out): **Scheduled** → **Live now** once a student joins → **Completed** when the time is over (or Zoom ends it, later) and someone joined; **Cancelled** if nobody joined or staff cancelled it (with a reason students see).
-5. After the class: **Add the recording**: an unlisted YouTube link and the students who may watch it (ticked by default: those whose month is open; *Paid for …*, *Select all*, *Clear*). It becomes a lesson of that month with visibility **Chosen students** (`lesson_students`); link and list can be changed later.
+1. **Make the class with its schedule**: a live class's form has *Live schedule* (from / to, days, start / end time, up to **5 years**, e.g. every Friday 8.00 – 12.00 from 2026-12-26 to 2029-07-31) → one class day per date (`live_sessions`, times stored in UTC). It can be left for later. Zoom meetings are made only for the next 14 days (see below).
+2. **The class page** has two tabs: **Schedule** (default) and **Extra videos** (videos that are not from a class day: a paper discussion, a free sample). A videos-only class has no Schedule tab. Each day: **▶ Start** (opens Zoom as the host, from 60 minutes before), **Edit**, **Cancel**, **Add video**. **Add a day**, **New schedule**.
+3. **Edit all days** (a schedule) changes only days from now on; days that are over keep their attendance and video. Days changed one by one are kept unless *Also change the days I changed one by one* is on. **Remove days still to come** ends a schedule.
+4. Students see the coming days (Live tab, dashboard). **Join Zoom** opens 15 minutes before the start, only for students whose month is open (paid, free month, free card, temporary access, grace). The Zoom link is never in a page: `/live/{id}/join` checks access, notes attendance (`live_attendances`), then redirects. Not paid: *Pay to join*.
+5. Status (worked out): **Scheduled** → **Live now** once a student joins → **Completed** when the time is over (or Zoom ends it) and someone joined; **Cancelled** if nobody joined or staff cancelled it (with a reason students see); **Video added** when a cancelled day (or one nobody joined) still got a video.
+6. **Add video** (only once the day is over, or it was cancelled): an unlisted YouTube link and the students who may watch it (ticked by default: those whose month is open; *Paid for …*, *Select all*, *Clear*). It becomes a lesson of that month with visibility **Chosen students** (`lesson_students`); link and list can be changed later.
+7. Panel → **Live classes**: **Today** (my classes, with Start and status), **Coming up**, **Recordings to add**.
+
+**▶ Start** asks Zoom for the meeting's host link at that moment (`GET /meetings/{id}`, scope `meeting:read:meeting:admin`), because Zoom's host links expire. Without Zoom keys, or a pasted link, it opens the join link (sign in to Zoom as the host there).
 
 Zoom links and passcodes are stored encrypted.
 

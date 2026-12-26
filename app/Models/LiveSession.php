@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *  ongoing    in its time and at least one student joined
  *  completed  its time is over (or Zoom said it ended) and someone joined
  *  cancelled  cancelled by staff, or its time is over and nobody joined
+ *  recorded   not held live (cancelled / nobody joined) but a video was added
  */
 #[Fillable([
     'teacher_id', 'offering_id', 'live_series_id', 'starts_at', 'ends_at', 'title',
@@ -38,8 +39,13 @@ class LiveSession extends Model
 
     public const CANCELLED = 'cancelled';
 
+    public const RECORDED = 'recorded';
+
     /** The Join button works from this many minutes before the start. */
     public const JOIN_EARLY_MINUTES = 15;
+
+    /** The teacher's Start button shows this long before the class. */
+    public const START_EARLY_MINUTES = 60;
 
     protected function casts(): array
     {
@@ -101,16 +107,44 @@ class LiveSession extends Model
         $joined = $this->attendances_count ?? $this->attendances()->count();
 
         if ($this->cancelled_at !== null) {
-            return self::CANCELLED;
+            return $this->lesson_id ? self::RECORDED : self::CANCELLED;
         }
 
-        $over = $this->ended_at !== null || $now->greaterThanOrEqualTo($this->ends_at);
-
-        if ($over) {
-            return $joined > 0 ? self::COMPLETED : self::CANCELLED;
+        if ($this->isOver($now)) {
+            return match (true) {
+                $joined > 0 => self::COMPLETED,
+                $this->lesson_id !== null => self::RECORDED,
+                default => self::CANCELLED,
+            };
         }
 
         return $now->greaterThanOrEqualTo($this->starts_at) && $joined > 0 ? self::ONGOING : self::SCHEDULED;
+    }
+
+    public function isOver(?CarbonImmutable $now = null): bool
+    {
+        return $this->ended_at !== null || ($now ?? CarbonImmutable::now())->greaterThanOrEqualTo($this->ends_at);
+    }
+
+    /**
+     * Time for the teacher's ▶ Start button.
+     */
+    public function canStart(?CarbonImmutable $now = null): bool
+    {
+        $now ??= CarbonImmutable::now();
+
+        return $this->cancelled_at === null
+            && ! $this->isOver($now)
+            && $now->greaterThanOrEqualTo($this->starts_at->subMinutes(self::START_EARLY_MINUTES));
+    }
+
+    /**
+     * A recording can be added once the day is over, or when it was
+     * cancelled (the teacher may record the lesson anyway).
+     */
+    public function canHaveRecording(): bool
+    {
+        return $this->cancelled_at !== null || $this->isOver();
     }
 
     /**

@@ -56,7 +56,7 @@ class LiveClassesTest extends TestCase
             'teacher_id' => $this->site->id, 'role' => Role::Instructor, 'name' => 'Nimal', 'phone' => '+94771110001',
             'email' => 'nimal@example.com', 'password' => 'password', 'status' => 'active', 'permissions' => ['lessons' => true, 'students' => true],
         ]);
-        $this->chemistry = $this->makeOffering($this->site, ['title' => 'Chemistry 2027', 'instructor_id' => $this->nimal->id, 'fee' => 2500]);
+        $this->chemistry = $this->makeOffering($this->site, ['title' => 'Chemistry 2027', 'instructor_id' => $this->nimal->id, 'fee' => 2500, 'delivery' => 'live']);
         $this->paid = $this->makeStudent($this->site, '+94712220001', 'Paid Student');
         $this->unpaid = $this->makeStudent($this->site, '+94712220002', 'Unpaid Student');
         $this->enrol($this->paid, $this->chemistry);
@@ -323,6 +323,7 @@ class LiveClassesTest extends TestCase
         $this->schedule(['ends_on' => '2027-01-31']);
         $first = $this->sessions()->first();
         $outsider = $this->makeStudent($this->site, '+94712220099', 'Outsider');
+        $this->travelTo(CarbonImmutable::parse('2027-01-22 13:00', 'Asia/Colombo'));
 
         $this->actingAs($this->nimal)->put($this->url("live/{$first->id}/recording"), [
             'video' => 'https://youtu.be/dQw4w9WgXcQ', 'students' => [$this->in(fn () => $outsider->student()->value('id'))],
@@ -354,7 +355,9 @@ class LiveClassesTest extends TestCase
         $series = $this->in(fn () => LiveSeries::query()->firstOrFail());
 
         $this->actingAs($this->nimal)->get($this->url('live'))->assertOk()->assertSee('Coming up');
-        $this->actingAs($this->nimal)->get($this->url("classes/{$this->chemistry->id}/live"))->assertOk()->assertSee('Fri');
+        $this->actingAs($this->nimal)->get($this->url("classes/{$this->chemistry->id}/live"))->assertRedirect($this->url("classes/{$this->chemistry->id}"));
+        $this->actingAs($this->nimal)->get($this->url("classes/{$this->chemistry->id}"))->assertOk()->assertSee('Fri')->assertSee('Extra videos');
+        $this->actingAs($this->nimal)->get($this->url("classes/{$this->chemistry->id}?tab=videos"))->assertOk()->assertSee('No lessons yet');
         $this->actingAs($this->nimal)->get($this->url("classes/{$this->chemistry->id}/live/schedule"))->assertOk();
         $this->actingAs($this->nimal)->get($this->url("classes/{$this->chemistry->id}/live/day"))->assertOk();
         $this->actingAs($this->nimal)->get($this->url("live-schedules/{$series->id}/edit"))->assertOk()->assertSee('Changes apply to days from now on');
@@ -365,5 +368,82 @@ class LiveClassesTest extends TestCase
     private function canWatch(User $student, Lesson $lesson): bool
     {
         return $this->in(fn () => app(AccessService::class)->canWatch($student->student()->first(), $lesson->fresh())->allowed);
+    }
+
+    public function test_a_live_class_is_made_with_its_schedule_up_to_five_years(): void
+    {
+        $form = [
+            'type' => 'class', 'delivery' => 'live', 'title' => 'Physics 2029', 'subject' => 'Physics', 'fee' => '2000',
+            'old_lessons_access' => 'forever', 'past_lessons_access' => '0', 'grace_days' => '0', 'is_published' => '1',
+            'add_schedule' => '1',
+            'schedule' => ['starts_on' => '2026-12-26', 'ends_on' => '2029-07-31', 'weekdays' => [5], 'start_time' => '08:00', 'end_time' => '12:00'],
+        ];
+
+        $this->actingAs($this->nimal)->post($this->url('classes'), $form)->assertSessionHasNoErrors();
+
+        $physics = $this->in(fn () => Offering::query()->where('title', 'Physics 2029')->firstOrFail());
+        $this->assertTrue($physics->isLive());
+        $days = $this->in(fn () => $physics->liveSessions()->count());
+        $this->assertSame(135, $days); // every Friday from 2026-12-26 to 2029-07-31
+
+        // More than five years: refused, and no class is made.
+        $form['title'] = 'Too long';
+        $form['schedule']['ends_on'] = '2032-01-01';
+        $this->actingAs($this->nimal)->post($this->url('classes'), $form)->assertSessionHasErrors('schedule.ends_on');
+        $this->assertFalse($this->in(fn () => Offering::query()->where('title', 'Too long')->exists()));
+    }
+
+    public function test_a_videos_only_class_has_no_schedule_tab(): void
+    {
+        $this->actingAs($this->nimal)->post($this->url('classes'), [
+            'type' => 'class', 'delivery' => 'recorded', 'title' => 'Revision 2027', 'subject' => 'Chemistry', 'fee' => '1500',
+            'old_lessons_access' => 'forever', 'past_lessons_access' => '0', 'grace_days' => '0', 'is_published' => '1',
+            'add_schedule' => '1', 'schedule' => ['starts_on' => '2027-01-20', 'ends_on' => '2027-02-20', 'weekdays' => [5], 'start_time' => '08:00', 'end_time' => '12:00'],
+        ])->assertSessionHasNoErrors();
+
+        $revision = $this->in(fn () => Offering::query()->where('title', 'Revision 2027')->firstOrFail());
+        $this->assertFalse($revision->isLive());
+        $this->assertSame(0, $this->in(fn () => $revision->liveSessions()->count()));
+        $this->actingAs($this->nimal)->get($this->url("classes/{$revision->id}"))->assertOk()->assertDontSee('Extra videos');
+    }
+
+    public function test_a_video_needs_the_day_to_be_over_or_cancelled(): void
+    {
+        $this->schedule(['ends_on' => '2027-01-31']);
+        [$first, $second] = $this->sessions()->all();
+        $video = ['video' => 'https://youtu.be/dQw4w9WgXcQ'];
+
+        // Still to come: not yet.
+        $this->actingAs($this->nimal)->put($this->url("live/{$first->id}/recording"), $video)->assertSessionHasErrors('video');
+
+        // Cancelled: a video can still be added, and the status says so.
+        $this->actingAs($this->nimal)->put($this->url("live/{$second->id}/cancel"))->assertSessionHasNoErrors();
+        $this->actingAs($this->nimal)->put($this->url("live/{$second->id}/recording"), $video)->assertSessionHasNoErrors();
+        $this->assertSame(LiveSession::RECORDED, $this->in(fn () => $second->fresh()->status()));
+
+        // Over with nobody joined: cancelled, until a video is added.
+        $this->travelTo(CarbonImmutable::parse('2027-01-22 13:00', 'Asia/Colombo'));
+        $this->assertSame(LiveSession::CANCELLED, $this->in(fn () => $first->fresh()->status()));
+        $this->actingAs($this->nimal)->put($this->url("live/{$first->id}/recording"), $video)->assertSessionHasNoErrors();
+        $this->assertSame(LiveSession::RECORDED, $this->in(fn () => $first->fresh()->status()));
+    }
+
+    public function test_start_without_zoom_keys_opens_the_pasted_link_and_live_shows_today(): void
+    {
+        $this->schedule(['ends_on' => '2027-01-31']);
+        $first = $this->sessions()->first();
+        $this->travelTo(CarbonImmutable::parse('2027-01-22 07:30', 'Asia/Colombo'));
+
+        $this->actingAs($this->nimal)->get($this->url('live'))->assertOk()
+            ->assertSee('Today')->assertSee('Chemistry 2027')->assertSee($this->url("live/{$first->id}/start"), false);
+
+        $this->actingAs($this->nimal)->get($this->url("live/{$first->id}/start"))->assertRedirect(self::ZOOM);
+
+        // Somebody else's class: no.
+        $other = User::create([
+            'teacher_id' => $this->site->id, 'role' => Role::Instructor, 'name' => 'Dilini', 'phone' => '+94771110002',
+            'email' => 'dilini@example.com', 'password' => 'password', 'status' => 'active', 'permissions' => ['lessons' => true],
+        ]);
+        $this->actingAs($other)->get($this->url("live/{$first->id}/start"))->assertNotFound();
     }
 }

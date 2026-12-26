@@ -26,7 +26,7 @@
         @include('manage.live._zoom', ['model' => $session])
 
         <div class="flex justify-end gap-3">
-            <x-ui.button :href="$editing ? route('manage.live.show', $session) : route('manage.live.class', $offering)" variant="secondary">{{ __('Cancel') }}</x-ui.button>
+            <x-ui.button :href="$editing ? route('manage.live.show', $session) : route('manage.classes.show', $offering)" variant="secondary">{{ __('Cancel') }}</x-ui.button>
             <x-ui.button icon="check">{{ __('Save') }}</x-ui.button>
         </div>
     </form>
