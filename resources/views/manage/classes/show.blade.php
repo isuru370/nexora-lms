@@ -1,15 +1,21 @@
 <x-layouts.manage :title="$offering->title">
     <x-slot:actions>
         <x-ui.button :href="route('manage.classes.edit', $offering)" variant="secondary" size="sm" icon="settings" class="hidden sm:inline-flex">{{ __('Edit') }}</x-ui.button>
-        <x-ui.button :href="route('manage.live.class', $offering)" variant="secondary" size="sm" icon="video">{{ __('Live classes') }}</x-ui.button>
-        <x-ui.button :href="route('manage.lessons.create', $offering)" size="sm" icon="plus">{{ __('Add lessons') }}</x-ui.button>
+        @if ($tab === 'schedule')
+            <x-ui.button :href="route('manage.live.day.create', $offering)" variant="secondary" size="sm" icon="plus">{{ __('Add a day') }}</x-ui.button>
+            <x-ui.button :href="route('manage.live.series.create', $offering)" size="sm" icon="calendar">{{ __('New schedule') }}</x-ui.button>
+        @else
+            <x-ui.button :href="route('manage.lessons.create', $offering)" size="sm" icon="plus">{{ __('Add lessons') }}</x-ui.button>
+        @endif
     </x-slot:actions>
 
-    @error('offering')
+    @foreach (['offering', 'live'] as $key)
+    @error($key)
         <div class="mb-6 flex items-center gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
             <x-ui.icon name="alert" class="size-5 shrink-0" /> {{ $message }}
         </div>
     @enderror
+    @endforeach
 
     {{-- Summary --}}
     <div class="bg-hero relative overflow-hidden rounded-3xl p-6 text-white sm:p-8">
@@ -49,8 +55,28 @@
         </div>
     @endif
 
+    @if ($offering->isLive())
+        <nav class="mt-8 flex gap-1 border-b border-slate-200" aria-label="{{ __('Class sections') }}">
+            @foreach (['schedule' => ['calendar', __('Schedule')], 'videos' => ['play', __('Extra videos')]] as $key => [$icon, $label])
+                <a href="{{ route('manage.classes.show', $key === 'schedule' ? $offering : [$offering, 'tab' => 'videos']) }}"
+                   @class(['-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition',
+                       'border-accent-600 text-accent-700' => $tab === $key,
+                       'border-transparent text-slate-500 hover:text-slate-800' => $tab !== $key])
+                   @if ($tab === $key) aria-current="page" @endif>
+                    <x-ui.icon :name="$icon" class="size-4" /> {{ $label }}
+                </a>
+            @endforeach
+        </nav>
+    @endif
+
+    @if ($tab === 'schedule')
+        @include('manage.classes._schedule')
+    @else
     {{-- Lessons --}}
     <div class="mt-8 space-y-6">
+        @if ($offering->isLive())
+            <p class="text-sm text-slate-500">{{ __('Videos that are not from a class day: e.g. a paper discussion or a free sample. Recordings of class days are added on the Schedule tab.') }}</p>
+        @endif
         @if ($lessonsCount === 0)
             <x-ui.card>
                 <x-ui.empty-state icon="play" :title="__('No lessons yet')" :description="__('Upload your video to YouTube as Unlisted, then paste the link here. You can paste many links at once.')">
@@ -84,4 +110,5 @@
             @endforeach
         @endif
     </div>
+    @endif
 </x-layouts.manage>

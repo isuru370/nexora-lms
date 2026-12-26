@@ -58,7 +58,7 @@
                 @endif
             </div>
             <div class="flex gap-3">
-                <x-ui.button :href="route('manage.live.class', $offering)" variant="secondary">{{ __('Cancel') }}</x-ui.button>
+                <x-ui.button :href="route('manage.classes.show', $offering)" variant="secondary">{{ __('Cancel') }}</x-ui.button>
                 <x-ui.button icon="check">{{ $editing ? __('Save schedule') : __('Make class days') }}</x-ui.button>
             </div>
         </div>

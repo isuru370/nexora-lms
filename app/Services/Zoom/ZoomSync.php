@@ -91,6 +91,33 @@ class ZoomSync
     }
 
     /**
+     * Where the Start button goes: Zoom's host link for a meeting we made,
+     * else the join link (the teacher signs in to Zoom as host there).
+     */
+    public function startUrl(LiveSession $session): ?string
+    {
+        $keys = ZoomCredentials::for($session->offering->teacher()->firstOrFail());
+
+        if ($keys !== null && ! $session->zoom_join_url) {
+            $this->ensure($session);
+        }
+
+        if ($keys !== null && $session->zoom_managed && $session->zoom_meeting_id) {
+            try {
+                $url = $this->zoom->startUrl($keys, $session->zoom_meeting_id);
+
+                if ($url !== '') {
+                    return $url;
+                }
+            } catch (ZoomException) {
+                // fall back to the join link
+            }
+        }
+
+        return $session->zoom_join_url ?: null;
+    }
+
+    /**
      * @param  callable(ZoomCredentials): void  $call
      */
     private function attempt(LiveSession $session, callable $call): bool

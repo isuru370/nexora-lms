@@ -80,7 +80,9 @@ class ZoomApiTest extends TestCase
 
                 return Http::response(['id' => 9000 + $n, 'join_url' => "https://us06web.zoom.us/j/{$n}?pwd=x", 'password' => 'PASS'.$n], 201);
             },
-            'api.zoom.us/v2/meetings/*' => Http::response(null, 204),
+            'api.zoom.us/v2/meetings/*' => fn (Request $request) => $request->method() === 'GET'
+                ? Http::response(['id' => 1, 'start_url' => 'https://us06web.zoom.us/s/host-start?zak=abc'])
+                : Http::response(null, 204),
         ]);
     }
 
@@ -380,5 +382,18 @@ class ZoomApiTest extends TestCase
         ], $json)->assertOk();
 
         $this->assertNull($this->sessions()->first()->ended_at);
+    }
+
+    public function test_start_opens_zoom_as_the_host_with_a_fresh_start_link(): void
+    {
+        $this->fakeZoom();
+        $this->schedule();
+        $first = $this->sessions()->first();
+        $this->travelTo($first->starts_at->subMinutes(30));
+
+        $this->actingAs($this->nimal)->get($this->url("live/{$first->id}/start"))
+            ->assertRedirect('https://us06web.zoom.us/s/host-start?zak=abc');
+
+        Http::assertSent(fn ($request) => $request->method() === 'GET' && str_ends_with($request->url(), '/meetings/'.$first->zoom_meeting_id));
     }
 }

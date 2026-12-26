@@ -1,8 +1,7 @@
 @php
     use App\Models\LiveSession;
 
-    $status = $session->status();
-    $over = in_array($status, [LiveSession::COMPLETED, LiveSession::CANCELLED], true) && ! $session->cancelled_at;
+    $over = $session->isOver();
     $students = $audience['students'];
     $ticked = $audience['ticked'];
     $paidIds = $students->filter(fn ($e) => app(\App\Services\Access\AccessService::class)->covers($e, $offering, $session->month()))->pluck('student_id')->map(fn ($id) => (int) $id)->values();
@@ -10,9 +9,20 @@
 
 <x-layouts.manage :title="$session->displayTitle()" :subtitle="$offering->title">
     <x-slot:actions>
-        <x-ui.button :href="route('manage.live.class', $offering)" variant="secondary" size="sm" icon="calendar">{{ __('All days') }}</x-ui.button>
-        <x-ui.button :href="route('manage.live.day.edit', $session)" variant="secondary" size="sm" icon="settings">{{ __('Edit') }}</x-ui.button>
+        <x-ui.button :href="route('manage.classes.show', $offering)" variant="secondary" size="sm" icon="calendar">{{ __('All days') }}</x-ui.button>
+        @unless ($over || $session->cancelled_at)
+            <x-ui.button :href="route('manage.live.day.edit', $session)" variant="secondary" size="sm" icon="settings">{{ __('Edit') }}</x-ui.button>
+        @endunless
+        @if ($session->canStart())
+            <x-ui.button :href="route('manage.live.start', $session)" size="sm" icon="video" target="_blank" rel="noopener">{{ __('Start') }}</x-ui.button>
+        @endif
     </x-slot:actions>
+
+    @error('live')
+        <div class="mb-6 flex items-center gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
+            <x-ui.icon name="alert" class="size-5 shrink-0" /> {{ $message }}
+        </div>
+    @enderror
 
     <div class="grid gap-6 lg:grid-cols-[22rem_1fr]">
         <div class="space-y-6">
@@ -31,7 +41,7 @@
                     <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Zoom') }}</dt>
                         <dd class="truncate text-right font-medium text-slate-900">
                             @if ($session->zoom_join_url)
-                                <a href="{{ $session->zoom_join_url }}" target="_blank" rel="noopener" class="text-accent-700 hover:underline">{{ __('Open as host') }}</a>
+                                <a href="{{ route('manage.live.start', $session) }}" target="_blank" rel="noopener" class="text-accent-700 hover:underline">{{ __('Open as host') }}</a>
                                 @if ($session->zoom_meeting_id) <span class="block text-xs text-slate-500">{{ __('ID') }} {{ $session->zoom_meeting_id }} @if ($session->zoom_passcode) · {{ __('Passcode') }} {{ $session->zoom_passcode }} @endif</span> @endif
                             @else
                                 <span class="text-amber-700">{{ __('No link yet') }}</span>
@@ -96,11 +106,14 @@
             </x-ui.card>
         </div>
 
-        <x-ui.card :title="$session->recording ? __('Recording') : __('Add the recording')"
+        <x-ui.card id="recording" :title="$session->recording ? __('Recording') : __('Add the recording')"
             :description="__('Upload the class to YouTube as Unlisted, paste the link, and tick who can watch it. You can change both later.')">
-            @if ($session->cancelled_at)
-                <p class="text-sm text-slate-500">{{ __('This day was cancelled.') }}</p>
+            @if (! $session->canHaveRecording())
+                <p class="text-sm text-slate-500">{{ __('Add the recording after the class is over.') }}</p>
             @else
+                @if ($session->cancelled_at)
+                    <p class="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-200">{{ __('This day was cancelled. You can still add a video (e.g. you recorded the lesson). Its status becomes “Video added”.') }}</p>
+                @endif
                 <form method="POST" action="{{ route('manage.live.recording', $session) }}" class="space-y-5"
                     x-data="{ ticked: @js($ticked), paid: @js($paidIds), all: @js($students->pluck('student_id')->map(fn ($id) => (int) $id)->values()) }">
                     @csrf @method('PUT')

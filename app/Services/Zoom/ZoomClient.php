@@ -54,6 +54,17 @@ class ZoomClient
     }
 
     /**
+     * The host's link to start the meeting. Zoom makes it short-lived,
+     * so it is asked for at the moment the teacher presses Start.
+     */
+    public function startUrl(ZoomCredentials $keys, string $meetingId): string
+    {
+        $data = $this->send($keys, fn (PendingRequest $http) => $http->get(self::API.'/meetings/'.rawurlencode($meetingId)))->json();
+
+        return (string) ($data['start_url'] ?? '');
+    }
+
+    /**
      * Already gone on Zoom counts as done.
      */
     public function deleteMeeting(ZoomCredentials $keys, string $meetingId): void

@@ -20,7 +20,9 @@
         @endif
     </div>
     <div class="shrink-0">
-        @if ($s->cancelled_at)
+        @if ($s->cancelled_at && $s->lesson_id)
+            <x-ui.button :href="route('tenant.lessons.show', $s->lesson_id)" variant="secondary" size="sm" icon="play">{{ __('Watch video') }}</x-ui.button>
+        @elseif ($s->cancelled_at)
             <x-ui.badge>{{ __('Cancelled') }}</x-ui.badge>
         @elseif ($item['joinable'] && $item['allowed'])
             <x-ui.button :href="route('student.live.join', $s)" variant="brand" size="sm" icon="video">{{ __('Join Zoom') }}</x-ui.button>

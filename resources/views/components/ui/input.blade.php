@@ -9,10 +9,12 @@
 ])
 
 @php
-    $id = $attributes->get('id', $name);
-    $error = $errors->first($name);
+    // "schedule[starts_on]" → errors and old input under "schedule.starts_on"
+    $key = str_replace(['[', ']'], ['.', ''], $name);
+    $id = $attributes->get('id', str_replace('.', '_', $key));
+    $error = $errors->first($key);
     $isPassword = $type === 'password';
-    $inputValue = $isPassword ? null : old($name, $value);
+    $inputValue = $isPassword ? null : old($key, $value);
     $ring = $error
         ? 'ring-red-300 focus-within:ring-red-500'
         : 'ring-slate-200 focus-within:ring-ink-500';
