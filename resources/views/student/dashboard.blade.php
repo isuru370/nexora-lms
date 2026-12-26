@@ -1,6 +1,8 @@
 <x-layouts.student :title="__('Home')">
     @if ($banners->isNotEmpty())
-        @include('student.partials.banners', ['banners' => $banners, 'site' => $site])
+        <x-slot:hero>
+            @include('student.partials.banners', ['banners' => $banners, 'site' => $site])
+        </x-slot:hero>
     @endif
 
     <section class="bg-hero relative overflow-hidden rounded-3xl px-6 py-8 sm:px-8 sm:py-10">
