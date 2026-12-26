@@ -96,6 +96,12 @@ Codes: only a hash is stored; they work for 5 minutes and once; 5 wrong tries en
 
 **SMS:** `SMS_DRIVER=log` (the default) writes each SMS, code included, to `storage/logs/laravel.log`. A real SMS provider is added later as another `App\Services\Sms\SmsSender`. Emails go through Laravel mail (`MAIL_MAILER=log` locally).
 
+## Student profile
+
+- **My profile** (student menu → avatar): photo, date of birth, NIC (old 9+V/X or new 12 digits), WhatsApp, address, district (25), school, grade, parent / guardian name, relation and phone. NIC and address are stored **encrypted**. The name is changed by the institute only. The student home page shows **Complete your profile · n%** until it is full.
+- **Changing the login mobile / email:** the current password, then a code to the **new** number / email (`OtpService`, purposes `change-phone` / `change-email`, the usual limits). It changes only after the code; the old number is told by SMS. The email can be removed if the mobile was checked. The value being changed waits in the session only.
+- **Staff** (owner, or assistants with `students`): see everything and edit the whole profile on the Students page, including the login mobile / email when the student cannot get a code (logged as `student.phone_changed` / `student.email_changed` with `by: staff`). **Institute teachers** see only the name, code, photo, school and grade.
+
 ## Students page (staff)
 
 `/manage/students`, for the owner and staff with the `students` permission. An institute teacher sees only students of their own classes and never their mobile numbers or emails (`User::seesStudentContacts()`).

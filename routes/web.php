@@ -201,6 +201,12 @@ Route::middleware('tenant')->group(function () {
     Route::middleware(['auth', 'role:student'])->group(function () {
         Route::post('logout', [Student\AuthController::class, 'destroy'])->name('student.logout');
         Route::get('dashboard', Student\DashboardController::class)->name('student.dashboard');
+        Route::get('profile', [Student\ProfileController::class, 'show'])->name('student.profile');
+        Route::put('profile', [Student\ProfileController::class, 'update'])->name('student.profile.update');
+        Route::post('profile/contact', [Student\ProfileController::class, 'startChange'])->middleware('throttle:10,1')->name('student.profile.contact');
+        Route::post('profile/contact/confirm', [Student\ProfileController::class, 'confirmChange'])->middleware('throttle:20,1')->name('student.profile.contact.confirm');
+        Route::delete('profile/contact', [Student\ProfileController::class, 'cancelChange'])->name('student.profile.contact.cancel');
+        Route::delete('profile/email', [Student\ProfileController::class, 'removeEmail'])->middleware('throttle:10,1')->name('student.profile.email.remove');
         Route::get('my-classes', [Student\ClassesController::class, 'index'])->name('student.classes');
         Route::get('live', [Student\LiveController::class, 'index'])->name('student.live');
         Route::get('live/{session}/join', [Student\LiveController::class, 'join'])->middleware('throttle:20,1')->name('student.live.join');

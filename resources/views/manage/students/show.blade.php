@@ -27,7 +27,7 @@
         <div class="space-y-6">
             <x-ui.card>
                 <div class="flex items-center gap-4">
-                    <x-ui.avatar :initials="$user->initials()" size="lg" />
+                    <x-ui.avatar :src="$user->photoUrl()" :initials="$user->initials()" size="lg" />
                     <div class="min-w-0">
                         <p class="truncate text-lg font-semibold text-slate-900">{{ $user->name }}</p>
                         <p class="text-sm text-slate-500">{{ $student->student_code }}</p>
@@ -54,6 +54,19 @@
                             </dd>
                         </div>
                     @endif
+                    @if ($showContacts)
+                        @foreach ([
+                            __('WhatsApp') => \App\Support\Phone::display($student->whatsapp),
+                            __('Date of birth') => $student->date_of_birth?->format('d M Y'),
+                            __('NIC') => $student->nic,
+                            __('Address') => $student->address,
+                            __('District') => $student->district,
+                            __('Guardian') => trim(($student->guardian_name ?? '').($student->guardian_relation ? ' ('.(\App\Support\StudentProfile::relationLabels()[$student->guardian_relation] ?? '').')' : '')),
+                            __('Guardian phone') => \App\Support\Phone::display($student->guardian_phone),
+                        ] as $label => $value)
+                            <div class="flex justify-between gap-4"><dt class="shrink-0 text-slate-500">{{ $label }}</dt><dd class="text-right font-medium text-slate-900">{{ filled($value) ? $value : '—' }}</dd></div>
+                        @endforeach
+                    @endif
                     <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('School') }}</dt><dd class="text-right font-medium text-slate-900">{{ $student->school ?: '—' }}</dd></div>
                     <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Grade / batch') }}</dt><dd class="text-right font-medium text-slate-900">{{ $student->grade ?: '—' }}</dd></div>
                     <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Registered') }}</dt><dd class="text-right font-medium text-slate-900">{{ $student->created_at?->timezone(config('nexora.display_timezone'))->toFormattedDateString() }}</dd></div>
@@ -62,14 +75,20 @@
             </x-ui.card>
 
             @if ($canEdit)
-                <x-ui.card :title="__('Edit details')" :description="__('The mobile number is not changed here: it was checked with a code.')">
-                    <form method="POST" action="{{ route('manage.students.update', $student) }}" class="space-y-4">
+                <x-ui.card :title="__('Edit details')" x-data="{ open: false }">
+                    <x-ui.button type="button" variant="secondary" icon="settings" block x-show="! open" x-on:click="open = true">{{ __('Edit profile') }}</x-ui.button>
+                    <form x-cloak x-show="open" method="POST" action="{{ route('manage.students.update', $student) }}" enctype="multipart/form-data" class="space-y-6">
                         @csrf
                         @method('PUT')
+                        <x-ui.image-upload name="photo" :label="__('Photo')" shape="circle" :current="$user->photoUrl()" />
                         <x-ui.input name="name" :label="__('Name')" :value="$user->name" required />
-                        <x-ui.input name="school" :label="__('School')" :value="$student->school" />
-                        <x-ui.input name="grade" :label="__('Grade / batch')" :value="$student->grade" />
-                        <x-ui.button variant="secondary" icon="check" block>{{ __('Save') }}</x-ui.button>
+                        <div class="rounded-xl bg-amber-50 p-3 text-xs text-amber-800 ring-1 ring-amber-200">
+                            {{ __('Change the mobile or email here only when the student cannot get a code (e.g. a lost phone). Check who you are talking to first. It is written in the log.') }}
+                        </div>
+                        <x-ui.input name="phone" type="tel" inputmode="tel" :label="__('Mobile number (login)')" :value="\App\Support\Phone::display($user->phone)" required />
+                        <x-ui.input name="email" type="email" :label="__('Email (login, optional)')" :value="$user->email" />
+                        @include('student.profile._fields', ['student' => $student])
+                        <x-ui.button icon="check" block>{{ __('Save') }}</x-ui.button>
                     </form>
                 </x-ui.card>
             @endif

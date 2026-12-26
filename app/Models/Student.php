@@ -12,10 +12,35 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'teacher_id', 'user_id', 'student_code', 'school', 'grade', 'district', 'guardian_phone',
+    'date_of_birth', 'nic', 'address', 'whatsapp', 'guardian_name', 'guardian_relation',
 ])]
 class Student extends Model
 {
     use BelongsToTeacher, SoftDeletes;
+
+    /** Fields the "Complete your profile" card counts (the photo is on the user). */
+    public const PROFILE_FIELDS = ['date_of_birth', 'address', 'district', 'school', 'grade', 'guardian_name', 'guardian_phone'];
+
+    protected function casts(): array
+    {
+        return [
+            'date_of_birth' => 'date',
+            'nic' => 'encrypted',
+            'address' => 'encrypted',
+        ];
+    }
+
+    /**
+     * How much of the profile is filled in, 0 to 100 (photo included).
+     */
+    public function profilePercent(): int
+    {
+        $fields = [...self::PROFILE_FIELDS];
+        $filled = collect($fields)->filter(fn (string $f) => filled($this->getAttribute($f)))->count()
+            + ($this->user?->photo_path ? 1 : 0);
+
+        return (int) round($filled / (count($fields) + 1) * 100);
+    }
 
     /**
      * @return BelongsTo<User, $this>

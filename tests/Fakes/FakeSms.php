@@ -27,4 +27,15 @@ class FakeSms implements SmsSender
 
         return null;
     }
+
+    public function lastMessageTo(string $to): ?string
+    {
+        foreach (array_reverse($this->sent) as $sms) {
+            if ($sms['to'] === $to) {
+                return $sms['message'];
+            }
+        }
+
+        return null;
+    }
 }
