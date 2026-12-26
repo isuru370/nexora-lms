@@ -64,7 +64,7 @@ class StaffController extends Controller
     public function store(StaffRequest $request, AddStaffMember $add): RedirectResponse
     {
         $result = $add->handle($this->current->require(), [
-            ...$request->safe()->only(['role', 'name', 'phone', 'email', 'subject_line', 'bio']),
+            ...$request->safe()->only(['role', 'name', 'phone', 'email', 'subject_line', 'bio', 'zoom_email']),
             'permissions' => $request->permissions(),
             'photo' => $request->file('photo'),
         ]);
@@ -80,7 +80,7 @@ class StaffController extends Controller
     public function update(StaffRequest $request, User $staff, TeacherMedia $media): RedirectResponse
     {
         $staff->update([
-            ...$request->safe()->only(['name', 'phone', 'email', 'subject_line', 'bio']),
+            ...$request->safe()->only(['name', 'phone', 'email', 'subject_line', 'bio', 'zoom_email']),
             'permissions' => $request->permissions(),
         ]);
 

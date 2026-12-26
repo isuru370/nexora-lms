@@ -66,4 +66,25 @@ return [
         'daily_limit' => 10,     // codes per mobile / email per day
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Zoom (Server-to-Server OAuth)
+    |--------------------------------------------------------------------------
+    |
+    | Each site keeps its own Zoom keys (Settings -> Zoom, stored encrypted).
+    | The ZOOM_* keys below are used only when APP_ENV=local and the site has
+    | none, so a developer can test with their own Zoom account.
+    |
+    */
+
+    'zoom' => [
+        'days_ahead' => 14, // meetings are made this many days before the class
+        'local_fallback' => [
+            'account_id' => env('ZOOM_ACCOUNT_ID'),
+            'client_id' => env('ZOOM_CLIENT_ID'),
+            'client_secret' => env('ZOOM_CLIENT_SECRET'),
+            'webhook_secret' => env('ZOOM_WEBHOOK_SECRET'),
+        ],
+    ],
+
 ];

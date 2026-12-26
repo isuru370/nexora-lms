@@ -49,6 +49,8 @@
                 </div>
 
                 @if ($isTeacher)
+                    <x-ui.input name="zoom_email" type="email" :label="__('Zoom email')" :value="$member->zoom_email"
+                        :hint="__('The Zoom user (in the institute\'s Zoom account) this teacher\'s meetings are made for. Teachers teaching at the same time need different Zoom users.')" />
                     <x-ui.textarea name="bio" :label="__('Short description')" :value="$member->bio" :max="300" />
                 @endif
             </div>

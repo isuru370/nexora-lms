@@ -73,4 +73,59 @@
             <x-ui.button icon="check">{{ __('Save changes') }}</x-ui.button>
         </div>
     </form>
+
+    @php
+        $zoomKeys = \App\Services\Zoom\ZoomCredentials::for($teacher);
+        $hasOwnKeys = $teacher->zoom_account_id && $teacher->zoom_client_id && $teacher->zoom_client_secret;
+    @endphp
+    <div id="zoom" class="mx-auto mt-6 max-w-3xl scroll-mt-24">
+        <x-ui.card :title="__('Zoom')" :description="__('Your Zoom Server-to-Server OAuth app (marketplace.zoom.us → Develop → Build App). With it, NexoraLMS makes a Zoom meeting for every class day 14 days before, and changes or deletes it when the day changes.')">
+            @error('zoom')
+                <div class="mb-4 flex items-center gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200"><x-ui.icon name="alert" class="size-5 shrink-0" /> {{ $message }}</div>
+            @enderror
+
+            <div class="mb-5 flex flex-wrap items-center gap-2 text-sm">
+                @if ($hasOwnKeys)
+                    <x-ui.badge color="green">{{ __('Keys saved') }}</x-ui.badge>
+                    @if ($teacher->zoom_checked_at)
+                        <span class="text-slate-500">{{ __('Checked :when', ['when' => $teacher->zoom_checked_at->diffForHumans()]) }}</span>
+                    @else
+                        <span class="text-amber-700">{{ __('Not checked yet') }}</span>
+                    @endif
+                @elseif ($zoomKeys?->fromEnv)
+                    <x-ui.badge color="amber">{{ __('Using .env keys (this computer only)') }}</x-ui.badge>
+                @else
+                    <x-ui.badge>{{ __('Not connected: Zoom links are pasted by hand') }}</x-ui.badge>
+                @endif
+            </div>
+
+            <form method="POST" action="{{ route('manage.settings.zoom') }}" class="space-y-5" autocomplete="off">
+                @csrf
+                @method('PUT')
+                <div class="grid gap-5 sm:grid-cols-3">
+                    <x-ui.input name="zoom_account_id" :label="__('Account ID')" :placeholder="$hasOwnKeys ? '••••••••' : null" autocomplete="off" />
+                    <x-ui.input name="zoom_client_id" :label="__('Client ID')" :placeholder="$hasOwnKeys ? '••••••••' : null" autocomplete="off" />
+                    <x-ui.input name="zoom_client_secret" type="password" :label="__('Client Secret')" :placeholder="$hasOwnKeys ? '••••••••' : null" autocomplete="new-password" />
+                </div>
+                <x-ui.input name="zoom_webhook_secret" type="password" :label="__('Secret Token (for event notifications)')" :placeholder="$teacher->zoom_webhook_secret ? '••••••••' : null" autocomplete="new-password"
+                    :hint="__('From the app\'s Features page. Event notification URL: :url', ['url' => route('tenant.zoom.webhook')])" />
+                <x-ui.input name="zoom_email" type="email" :label="__('Zoom email for classes without a teacher')" :value="auth()->user()->zoom_email" class="max-w-md"
+                    :hint="__('Classes of an institute teacher use that teacher\'s Zoom email (Teachers & staff). Empty: the Zoom account owner.')" />
+                <p class="text-xs text-slate-500">{{ __('Keys are stored encrypted and never shown again. Leave a field empty to keep the saved key.') }}</p>
+                <div class="flex flex-wrap gap-2">
+                    <x-ui.button icon="check">{{ __('Save Zoom settings') }}</x-ui.button>
+                    @if ($hasOwnKeys)
+                        <x-ui.button type="submit" name="remove" value="1" variant="ghost" onclick="return confirm(@js(__('Remove the Zoom keys?')))">{{ __('Remove keys') }}</x-ui.button>
+                    @endif
+                </div>
+            </form>
+
+            @if ($zoomKeys)
+                <form method="POST" action="{{ route('manage.settings.zoom.test') }}" class="mt-4 border-t border-slate-100 pt-4">
+                    @csrf
+                    <x-ui.button variant="secondary" icon="video">{{ __('Test connection') }}</x-ui.button>
+                </form>
+            @endif
+        </x-ui.card>
+    </div>
 </x-layouts.manage>

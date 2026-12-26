@@ -122,7 +122,16 @@ Panel → **Live classes**, or a class → **Live classes**. Every teacher can d
 4. Status (worked out): **Scheduled** → **Live now** once a student joins → **Completed** when the time is over (or Zoom ends it, later) and someone joined; **Cancelled** if nobody joined or staff cancelled it (with a reason students see).
 5. After the class: **Add the recording**: an unlisted YouTube link and the students who may watch it (ticked by default: those whose month is open; *Paid for …*, *Select all*, *Clear*). It becomes a lesson of that month with visibility **Chosen students** (`lesson_students`); link and list can be changed later.
 
-Zoom links and passcodes are stored encrypted. Creating Zoom meetings automatically (Server-to-Server OAuth, per site) and Zoom webhooks (meeting ended, who really joined) come next.
+Zoom links and passcodes are stored encrypted.
+
+### Zoom API (meetings made automatically)
+
+- **Settings → Zoom** (owner): Account ID, Client ID, Client Secret of the site's Zoom **Server-to-Server OAuth** app, and the **Secret Token** for event notifications. Stored encrypted, never shown again; *Test connection* checks them. Scopes the app needs: `meeting:write:meeting:admin`, `meeting:update:meeting:admin`, `meeting:delete:meeting:admin`, `meeting:read:meeting:admin`, `meeting:read:list_past_participants:admin`, `user:read:user:admin`.
+- With keys, a class day with no link of its own gets a Zoom meeting **14 days before** (`zoom:prepare`, hourly; also right after a schedule is made or changed) or at once with **Create Zoom now**. Host: the class's teacher's **Zoom email** (Teachers & staff), else the owner's, else the Zoom account owner. Settings: passcode, join before host off, mute on entry, no waiting room, no recording.
+- A meeting NexoraLMS made follows its day: new time → updated; cancelled, removed or replaced by a pasted link → deleted. A pasted link is never touched. A Zoom error never stops the day from being saved: the day shows the error and **Try again**.
+- **Event notifications:** in the Zoom app, Features → Event Subscriptions, URL `https://<site>/zoom/webhook`, event *Meeting → End Meeting*. Requests are checked with the Secret Token (HMAC, max 5 minutes old). *meeting.ended* marks the day ended (Completed, or Cancelled if nobody joined). Needs a public URL, so only on the server.
+- **On your own computer:** with `APP_ENV=local`, a site without keys uses `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` (and `ZOOM_WEBHOOK_SECRET`) from `.env`. Never on the server. Never commit real keys.
+- A free (Basic) Zoom account limits meetings to 40 minutes; real classes need a paid Zoom user per teacher teaching at the same time.
 
 ## Later (not built yet)
 

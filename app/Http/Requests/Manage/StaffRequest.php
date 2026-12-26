@@ -49,6 +49,7 @@ class StaffRequest extends FormRequest
             'email' => ['required', 'email', 'max:150', $unique('email')],
             'subject_line' => ['nullable', 'string', 'max:150'],
             'bio' => ['nullable', 'string', 'max:300'],
+            'zoom_email' => ['nullable', 'email', 'max:150'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=128,min_height=128'],
             'remove_photo' => ['nullable', 'boolean'],
             'permissions' => ['nullable', 'array'],
