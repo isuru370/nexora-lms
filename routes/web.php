@@ -139,6 +139,8 @@ Route::middleware('tenant')->group(function () {
             Route::post('students/{student}/reset-link', [Manage\StudentController::class, 'resetLink'])->name('students.reset-link');
 
             Route::get('settings', [Manage\SettingsController::class, 'edit'])->name('settings');
+            Route::get('settings/look', [Manage\SettingsController::class, 'look'])->name('settings.look');
+            Route::get('settings/zoom', [Manage\SettingsController::class, 'zoom'])->name('settings.zoom.edit');
             Route::put('settings', [Manage\SettingsController::class, 'update'])->name('settings.update');
             Route::put('settings/zoom', [Manage\ZoomSettingsController::class, 'update'])->name('settings.zoom');
             Route::post('settings/zoom/test', [Manage\ZoomSettingsController::class, 'test'])->middleware('throttle:10,1')->name('settings.zoom.test');

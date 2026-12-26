@@ -29,7 +29,8 @@ class UpdateSettingsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'display_name' => ['required', 'string', 'max:100'],
+            // Each settings page sends only its own fields.
+            'display_name' => ['sometimes', 'required', 'string', 'max:100'],
             'subject_line' => ['nullable', 'string', 'max:150'],
             'bio' => ['nullable', 'string', 'max:300'],
             'whatsapp' => ['nullable', 'string', 'regex:/^\+94\d{9}$/'],

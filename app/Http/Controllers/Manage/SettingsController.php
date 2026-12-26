@@ -12,11 +12,24 @@ use Illuminate\View\View;
 
 class SettingsController extends Controller
 {
+    /**
+     * Settings are three pages: Profile, Banner & colour, Zoom.
+     */
     public function edit(CurrentTeacher $current): View
+    {
+        return view('manage.settings.profile', ['teacher' => $current->require()]);
+    }
+
+    public function look(CurrentTeacher $current): View
+    {
+        return view('manage.settings.look', ['teacher' => $current->require()]);
+    }
+
+    public function zoom(CurrentTeacher $current): View
     {
         $site = $current->require();
 
-        return view('manage.settings', [
+        return view('manage.settings.zoom', [
             'teacher' => $site,
             'zoomTeachers' => $site->isInstitute() ? $site->instructors()->orderBy('name')->get() : collect(),
         ]);
@@ -50,6 +63,7 @@ class SettingsController extends Controller
 
         AuditLogger::log('teacher.settings_updated', $teacher, array_keys($teacher->getChanges()));
 
-        return redirect()->route('manage.settings')->with('status', __('Settings saved.'));
+        return redirect()->route($request->input('section') === 'look' ? 'manage.settings.look' : 'manage.settings')
+            ->with('status', __('Settings saved.'));
     }
 }
