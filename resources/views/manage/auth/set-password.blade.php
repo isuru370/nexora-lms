@@ -2,7 +2,7 @@
     :teacher="$currentTeacher"
     :title="__('Set your password')"
     :subtitle="__('Hello :name, choose a password for your teacher panel.', ['name' => $user->name])"
-    :panel-title="__('Welcome to NexoraLMS.')"
+    :panel-title="__('Welcome to :site.', ['site' => $currentTeacher?->display_name ?? config('app.name')])"
     :panel-text="__('One step left: choose a password, then start adding your classes.')"
 >
     <div class="mb-6 rounded-xl bg-slate-50 px-4 py-3 text-sm ring-1 ring-slate-200/70">

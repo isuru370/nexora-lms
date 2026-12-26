@@ -53,7 +53,7 @@
                             @if ($session->zoom_sync === 'failed')
                                 <p class="text-xs text-red-700">{{ __('Zoom did not work: :error', ['error' => $session->zoom_error]) }}</p>
                             @elseif ($session->zoom_managed)
-                                <p class="text-xs text-slate-600">{{ __('Zoom meeting made by NexoraLMS. It follows changes to this day.') }}</p>
+                                <p class="text-xs text-slate-600">{{ __('Zoom meeting made automatically. It follows changes to this day.') }}</p>
                             @elseif (! $session->zoom_join_url)
                                 <p class="text-xs text-slate-600">{{ __('The Zoom meeting is made :days days before the class.', ['days' => config('nexora.zoom.days_ahead')]) }}</p>
                             @endif

@@ -25,7 +25,7 @@ class StaffInvitation extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__(':site added you on NexoraLMS', ['site' => $this->site->display_name]))
+            ->subject(__(':site added you', ['site' => $this->site->display_name]))
             ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
             ->line(__(':site added you as :role.', [
                 'site' => $this->site->display_name,
@@ -36,6 +36,6 @@ class StaffInvitation extends Notification
             ->action(__('Accept and set your password'), $this->link)
             ->line(__('If you did not expect this, ignore this email: nothing happens until you open the link.'))
             ->line(__('This link works once and expires in :hours hours.', ['hours' => PasswordLinks::INVITE_HOURS]))
-            ->salutation(__('— The NexoraLMS team'));
+            ->salutation(__('— :site', ['site' => $this->site->display_name]));
     }
 }

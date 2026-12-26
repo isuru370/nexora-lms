@@ -2,7 +2,7 @@
 @php
     $tabs = [
         'profile' => ['route' => 'manage.settings', 'icon' => 'users', 'label' => __('Profile'), 'hint' => __('Name, photo, logo, WhatsApp')],
-        'look' => ['route' => 'manage.settings.look', 'icon' => 'sparkles', 'label' => __('Banner & colour'), 'hint' => __('Students\' banner, brand colour')],
+        'look' => ['route' => 'manage.settings.look', 'icon' => 'sparkles', 'label' => __('Banner & colour'), 'hint' => __('Students\' banner, theme colours')],
         'zoom' => ['route' => 'manage.settings.zoom.edit', 'icon' => 'video', 'label' => __('Zoom'), 'hint' => __('Zoom keys, how teachers use Zoom')],
     ];
 @endphp

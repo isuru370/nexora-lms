@@ -41,6 +41,7 @@ Route::domain(Domains::central())->middleware('central')->group(function () {
             Route::get('teachers/create', [Admin\TeacherController::class, 'create'])->name('teachers.create');
             Route::post('teachers', [Admin\TeacherController::class, 'store'])->name('teachers.store');
             Route::post('teachers/{teacher}/invite', [Admin\TeacherController::class, 'invite'])->name('teachers.invite');
+            Route::put('teachers/{teacher}/powered-by', [Admin\TeacherController::class, 'poweredBy'])->name('teachers.powered-by');
         });
     });
 });

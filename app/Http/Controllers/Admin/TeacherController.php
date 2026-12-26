@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTeacherRequest;
 use App\Models\Teacher;
 use App\Services\Teachers\CreateTeacher;
+use App\Support\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -58,6 +59,20 @@ class TeacherController extends Controller
         }
 
         return redirect()->route('admin.teachers.index')->with('status', $message);
+    }
+
+    /**
+     * "Powered by NexoraLMS" on the site's login and home page (hidden by default).
+     */
+    public function poweredBy(Request $request, Teacher $teacher): RedirectResponse
+    {
+        $show = $request->boolean('show');
+        $teacher->forceFill(['features' => [...($teacher->features ?? []), 'powered_by' => $show]])->save();
+        AuditLogger::log('teacher.powered_by', $teacher, ['show' => $show]);
+
+        return back()->with('status', $show
+            ? __('“Powered by NexoraLMS” is shown on :site.', ['site' => $teacher->display_name])
+            : __('“Powered by NexoraLMS” is hidden on :site.', ['site' => $teacher->display_name]));
     }
 
     public function invite(Teacher $teacher, CreateTeacher $createTeacher): RedirectResponse

@@ -37,7 +37,7 @@
         ];
     @endphp
     <div id="zoom" class="mx-auto max-w-3xl">
-        <x-ui.card :title="__('Zoom')" :description="__('With Zoom keys, NexoraLMS makes a Zoom meeting for every class day 14 days before, and changes or deletes it when the day changes. Without keys, Zoom links are pasted by hand.')">
+        <x-ui.card :title="__('Zoom')" :description="__('With Zoom keys, a Zoom meeting is made automatically for every class day 14 days before, and changes or deletes it when the day changes. Without keys, Zoom links are pasted by hand.')">
             @error('zoom')
                 <div class="mb-4 flex items-center gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200"><x-ui.icon name="alert" class="size-5 shrink-0" /> {{ $message }}</div>
             @enderror

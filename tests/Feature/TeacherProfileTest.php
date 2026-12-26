@@ -178,8 +178,8 @@ class TeacherProfileTest extends TestCase
         $owner = $this->ownerOf($kasun);
         $url = fn (string $path) => $this->tenantUrl('kasun', 'manage/'.$path);
 
-        $this->actingAs($owner)->get($url('settings'))->assertOk()->assertSee('Display name')->assertDontSee('Brand colour')->assertSee('Banner &amp; colour', false);
-        $this->actingAs($owner)->get($url('settings/look'))->assertOk()->assertSee('Brand colour')->assertDontSee('Display name');
+        $this->actingAs($owner)->get($url('settings'))->assertOk()->assertSee('Display name')->assertDontSee('Theme colours')->assertSee('Banner &amp; colour', false);
+        $this->actingAs($owner)->get($url('settings/look'))->assertOk()->assertSee('Theme colours')->assertDontSee('Display name');
         $this->actingAs($owner)->get($url('settings/zoom'))->assertOk()->assertSee('Your Zoom keys')->assertDontSee('Display name');
 
         // The colour page has no name field: the name stays.

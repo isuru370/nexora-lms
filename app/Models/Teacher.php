@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * The tenant. Not scoped itself.
  */
 #[Fillable([
-    'slug', 'kind', 'display_name', 'banner_link', 'subject_line', 'photo_path', 'bio', 'logo_path', 'brand_color',
+    'slug', 'kind', 'display_name', 'banner_link', 'subject_line', 'photo_path', 'bio', 'logo_path', 'brand_color', 'sidebar_color',
     'phone', 'whatsapp', 'status', 'trial_ends_on', 'features', 'custom_domain', 'zoom_mode',
 ])]
 #[Hidden(['zoom_account_id', 'zoom_client_id', 'zoom_client_secret', 'zoom_webhook_secret'])]
@@ -118,6 +118,15 @@ class Teacher extends Model
         $letters = array_map(fn (string $word) => mb_substr($word, 0, 1), array_slice($words, 0, 2));
 
         return mb_strtoupper(implode('', $letters));
+    }
+
+    /**
+     * "Powered by NexoraLMS" on the site's login and home page: off unless
+     * the Super Admin turns it on for this site.
+     */
+    public function showsPoweredBy(): bool
+    {
+        return $this->hasFeature('powered_by');
     }
 
     public function hasFeature(string $feature): bool

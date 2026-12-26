@@ -61,10 +61,19 @@
                                 <td class="px-6 py-3.5 text-right tabular-nums text-slate-700">{{ number_format($teacher->students_count) }}</td>
                                 <td class="px-6 py-3.5 text-slate-600">{{ $teacher->trial_ends_on?->format('d M Y') ?? '—' }}</td>
                                 <td class="px-6 py-3.5 text-right">
-                                    <form method="POST" action="{{ route('admin.teachers.invite', $teacher) }}">
-                                        @csrf
-                                        <x-ui.button variant="ghost" size="sm" icon="link" title="{{ __('Email a new set-password link to the teacher') }}">{{ __('Resend invite') }}</x-ui.button>
-                                    </form>
+                                    <div class="flex items-center justify-end gap-1">
+                                        <form method="POST" action="{{ route('admin.teachers.powered-by', $teacher) }}">
+                                            @csrf @method('PUT')
+                                            <input type="hidden" name="show" value="{{ $teacher->showsPoweredBy() ? 0 : 1 }}">
+                                            <x-ui.button variant="ghost" size="sm" :title="__('Show or hide “Powered by NexoraLMS” on this site')">
+                                                {{ $teacher->showsPoweredBy() ? __('Powered by: shown') : __('Powered by: hidden') }}
+                                            </x-ui.button>
+                                        </form>
+                                        <form method="POST" action="{{ route('admin.teachers.invite', $teacher) }}">
+                                            @csrf
+                                            <x-ui.button variant="ghost" size="sm" icon="link" title="{{ __('Email a new set-password link to the teacher') }}">{{ __('Resend invite') }}</x-ui.button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
