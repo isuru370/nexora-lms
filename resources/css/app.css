@@ -9,7 +9,8 @@
  * NexoraLMS design tokens: red gradient.
  *  ink-*    deep wine/maroon base (sidebars, hero, headings on dark)
  *  accent-* vivid red (buttons, highlights, gradients)
- * --color-brand is overridden per teacher (their brand colour) on <body>.
+ * --color-brand, --color-accent-* and --color-ink-* are overridden per site
+ * (Settings -> Banner & colour) on <body>: see App\Support\Theme.
  */
 @theme {
     --font-sans: 'Inter', 'Noto Sans Sinhala', 'Noto Sans Tamil', ui-sans-serif, system-ui, sans-serif,
@@ -62,13 +63,13 @@
 @layer components {
     .bg-hero {
         background-image:
-            radial-gradient(50rem 28rem at 105% -15%, rgb(251 113 133 / 0.45), transparent 60%),
-            radial-gradient(40rem 30rem at -10% 115%, rgb(124 18 38 / 0.9), transparent 60%),
-            linear-gradient(135deg, #3b0a13 0%, #7f1d1d 45%, #c81e1e 100%);
+            radial-gradient(50rem 28rem at 105% -15%, color-mix(in srgb, var(--color-accent-400) 45%, transparent), transparent 60%),
+            radial-gradient(40rem 30rem at -10% 115%, color-mix(in srgb, var(--color-ink-700) 90%, transparent), transparent 60%),
+            linear-gradient(135deg, var(--color-ink-950) 0%, var(--color-ink-800) 45%, var(--color-accent-700) 100%);
     }
 
     .text-gradient {
-        background-image: linear-gradient(90deg, #fecaca, #ffffff 60%);
+        background-image: linear-gradient(90deg, var(--color-accent-200), #ffffff 60%);
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;

@@ -1,6 +1,6 @@
 {{--
     Split-screen auth layout used by every login / register page.
-    Left: brand panel (Nexora, or the teacher's brand on a teacher site).
+    Left: brand panel (the platform's, or the site's own on a teacher / institute site).
     Right: the form. On mobile only the form shows, with a compact header.
 --}}
 @props([
@@ -41,7 +41,8 @@
 
             <p class="relative text-sm text-ink-300">
                 @if ($teacher)
-                    {{ __('Powered by') }} <span class="font-semibold text-white">NexoraLMS</span>
+                    &copy; {{ now()->year }} {{ $teacher->display_name }}
+                    @if ($teacher->showsPoweredBy()) · {{ __('Powered by') }} <span class="font-semibold text-white">NexoraLMS</span> @endif
                 @else
                     &copy; {{ now()->year }} NexoraLMS
                 @endif

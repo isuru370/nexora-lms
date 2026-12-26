@@ -2,7 +2,7 @@
 <x-layouts.manage :title="__('My Zoom')">
     <div class="mx-auto max-w-3xl space-y-6">
         <x-ui.card :title="__('Your own Zoom account')"
-            :description="__('Your institute lets each teacher use their own Zoom account. Add your Zoom app keys here, and NexoraLMS makes the meetings of your classes on your account: 14 days before each class, and changes or deletes them when a day changes.')">
+            :description="__('Your institute lets each teacher use their own Zoom account. Add your Zoom app keys here, and the meetings of your classes are made automatically on your account: 14 days before each class, and changes or deletes them when a day changes.')">
             @error('zoom')
                 <div class="mb-4 flex items-center gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200"><x-ui.icon name="alert" class="size-5 shrink-0" /> {{ $message }}</div>
             @enderror

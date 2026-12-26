@@ -40,7 +40,7 @@ class SettingsController extends Controller
         $teacher = $current->require();
 
         $teacher->update($request->safe()->only([
-            'display_name', 'subject_line', 'bio', 'whatsapp', 'brand_color', 'banner_link',
+            'display_name', 'subject_line', 'bio', 'whatsapp', 'brand_color', 'sidebar_color', 'banner_link',
         ]));
 
         if ($request->hasFile('photo')) {

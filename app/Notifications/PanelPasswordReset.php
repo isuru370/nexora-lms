@@ -24,12 +24,20 @@ class PanelPasswordReset extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('Reset your NexoraLMS password'))
+            ->subject(__('Reset your :site password', ['site' => $this->siteName($notifiable)]))
             ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
             ->line(__('We received a request to reset the password for your teacher panel.'))
             ->action(__('Reset password'), $this->link)
             ->line(__('This link works once and expires in :minutes minutes.', ['minutes' => PasswordLinks::RESET_MINUTES]))
             ->line(__('If you did not ask for this, you can ignore this email.'))
-            ->salutation(__('— The NexoraLMS team'));
+            ->salutation(__('— :site', ['site' => $this->siteName($notifiable)]));
+    }
+
+    /**
+     * Staff of a site hear from the site, never the platform.
+     */
+    private function siteName(object $notifiable): string
+    {
+        return $notifiable->teacher?->display_name ?? config('app.name');
     }
 }

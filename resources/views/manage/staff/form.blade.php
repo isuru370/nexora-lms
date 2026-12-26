@@ -32,8 +32,8 @@
             <div x-cloak x-show="found" class="mt-4 flex gap-3 rounded-xl bg-blue-50 p-4 text-sm text-blue-900 ring-1 ring-blue-200">
                 <x-ui.icon name="sparkles" class="size-5 shrink-0" />
                 <p>
-                    <span x-show="site" x-text="@js(__('This teacher already has a NexoraLMS site:')) + ' ' + site + '.'"></span>
-                    <span x-show="! site">{{ __('This teacher already uses NexoraLMS.') }}</span>
+                    <span x-show="site" x-text="@js(__('This teacher already has their own teacher site:')) + ' ' + site + '.'"></span>
+                    <span x-show="! site">{{ __('This teacher already has an account on this system.') }}</span>
                     {{ __('If you leave the photo, subjects and description empty, they are copied from there. Their classes, students and payments there are not shared with you.') }}
                 </p>
             </div>

@@ -79,6 +79,9 @@
     </section>
 
     <footer class="border-t border-slate-100 py-8 text-center text-sm text-slate-500">
-        {{ __('Powered by') }} <span class="font-semibold text-ink-900">Nexora<span class="text-accent-600">LMS</span></span>
+        &copy; {{ now()->year }} {{ $teacher->display_name }}
+        @if ($teacher->showsPoweredBy())
+            · {{ __('Powered by') }} <span class="font-semibold text-ink-900">Nexora<span class="text-accent-600">LMS</span></span>
+        @endif
     </footer>
 </x-layouts.base>

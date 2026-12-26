@@ -150,7 +150,7 @@ class StaffController extends Controller
             : __('The email could not be sent. Send the link below on WhatsApp instead.');
 
         if ($result->existing) {
-            $note .= ' '.__('They already teach on NexoraLMS, so their profile was copied. Their classes, students and payments elsewhere are not shared here.');
+            $note .= ' '.__('They already have an account on this system, so their profile was copied. Their classes, students and payments elsewhere are not shared here.');
         }
 
         return redirect()->route('manage.staff.index')

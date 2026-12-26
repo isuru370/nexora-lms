@@ -51,6 +51,10 @@ class ResolveTenant
         $this->current->set($teacher);
         View::share('currentTeacher', $teacher);
 
+        // White-label: on a site, its own name everywhere (page titles,
+        // emails' sender, header and footer), never the platform's.
+        config(['app.name' => $teacher->display_name, 'mail.from.name' => $teacher->display_name]);
+
         if ($teacher->status === TeacherStatus::Locked && ! $request->is('manage', 'manage/*')) {
             return response()->view('tenant.unavailable', ['teacher' => $teacher], 403);
         }
