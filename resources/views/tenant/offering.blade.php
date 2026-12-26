@@ -21,15 +21,16 @@
                     · {{ trans_choice('{0} No lessons yet|{1} 1 lesson|[2,*] :count lessons', $lessonsCount, ['count' => $lessonsCount]) }}
                 </p>
                 @if ($offering->instructor)
-                    <div class="mt-4 flex items-center gap-3">
+                    @php $teacherPage = $offering->instructor->profileUrl(); @endphp
+                    <{{ $teacherPage ? 'a' : 'div' }} @if ($teacherPage) href="{{ $teacherPage }}" @endif class="mt-4 flex w-max items-center gap-3 rounded-xl {{ $teacherPage ? 'hover:opacity-90' : '' }}">
                         <x-ui.avatar :src="$offering->instructor->photoUrl()" :initials="$offering->instructor->initials()" />
                         <div>
-                            <p class="text-sm font-semibold">{{ $offering->instructor->name }}</p>
+                            <p class="text-sm font-semibold {{ $teacherPage ? 'underline decoration-white/40 underline-offset-4' : '' }}">{{ $offering->instructor->name }}</p>
                             @if ($offering->instructor->subject_line)
                                 <p class="text-xs text-ink-100">{{ $offering->instructor->subject_line }}</p>
                             @endif
                         </div>
-                    </div>
+                    </{{ $teacherPage ? 'a' : 'div' }}>
                 @endif
             </div>
 

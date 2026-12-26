@@ -36,7 +36,7 @@ class DashboardController extends Controller
             // Institute teachers with a published class, for the teachers row.
             'instructors' => $site->isInstitute()
                 ? User::query()->where('teacher_id', $site->id)->where('role', Role::Instructor->value)->where('status', 'active')
-                    ->whereHas('taughtOfferings', fn ($q) => $q->where('is_published', true))
+                    ->where('show_on_site', true)->whereHas('taughtOfferings', fn ($q) => $q->where('is_published', true))
                     ->orderBy('name')->get()
                 : collect(),
             'live' => LiveController::upcoming(app(AccessService::class), 2),

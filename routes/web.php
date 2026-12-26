@@ -80,8 +80,10 @@ Route::middleware('tenant')->group(function () {
             Route::get('/', Manage\DashboardController::class)->name('dashboard');
         });
 
-        // An institute teacher's own Zoom account ("own" mode)
+        // An institute teacher's own Zoom account ("own" mode), and their page
         Route::middleware(['auth', 'role:instructor'])->group(function () {
+            Route::get('my-profile', [Manage\MyProfileController::class, 'edit'])->name('my-profile');
+            Route::put('my-profile', [Manage\MyProfileController::class, 'update'])->name('my-profile.update');
             Route::get('my-zoom', [Manage\MyZoomController::class, 'show'])->name('my-zoom');
             Route::put('my-zoom', [Manage\MyZoomController::class, 'update'])->name('my-zoom.update');
             Route::post('my-zoom/test', [Manage\MyZoomController::class, 'test'])->middleware('throttle:10,1')->name('my-zoom.test');
@@ -167,6 +169,7 @@ Route::middleware('tenant')->group(function () {
     // Zoom event notifications (checked with the site's Zoom secret token)
     Route::post('zoom/webhook', Tenant\ZoomWebhookController::class)->middleware('throttle:120,1')->name('tenant.zoom.webhook');
     Route::get('classes/{offering:slug}', [Tenant\OfferingController::class, 'show'])->name('tenant.offerings.show');
+    Route::get('teachers/{slug}', [Tenant\InstructorController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('tenant.teachers.show');
     Route::get('lessons/{lesson}', [Tenant\LessonController::class, 'show'])->name('tenant.lessons.show');
 
     Route::middleware('guest')->group(function () {

@@ -5,6 +5,7 @@ namespace App\Http\Requests\Manage;
 use App\Enums\Role;
 use App\Models\User;
 use App\Support\Phone;
+use App\Support\TeacherProfile;
 use App\Tenancy\CurrentTeacher;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -52,6 +53,8 @@ class StaffRequest extends FormRequest
             'zoom_email' => ['nullable', 'email', 'max:150'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=128,min_height=128'],
             'remove_photo' => ['nullable', 'boolean'],
+            ...TeacherProfile::rules(),
+            'show_on_site' => ['nullable', 'boolean'],
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['boolean'],
         ];
@@ -91,6 +94,7 @@ class StaffRequest extends FormRequest
             'phone.unique' => __('This mobile number is already used on this site.'),
             'email.unique' => __('This email is already used on this site.'),
             'photo.dimensions' => __('The photo must be at least 128 × 128 pixels.'),
+            ...TeacherProfile::messages(),
         ];
     }
 }

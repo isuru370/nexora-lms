@@ -43,15 +43,15 @@
             <h2 class="text-2xl font-semibold tracking-tight text-slate-900">{{ __('Our teachers') }}</h2>
             <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ($instructors as $instructor)
-                    <div class="flex items-center gap-4 rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70">
+                    <a href="{{ $instructor->profileUrl() }}" class="group flex items-center gap-4 rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:shadow-float">
                         <x-ui.avatar :src="$instructor->photoUrl()" :initials="$instructor->initials()" :color="$teacher->brandColor()" size="lg" />
                         <div class="min-w-0">
-                            <p class="truncate font-semibold text-slate-900">{{ $instructor->name }}</p>
+                            <p class="truncate font-semibold text-slate-900 group-hover:text-accent-700">{{ $instructor->name }}</p>
                             @if ($instructor->subject_line)
                                 <p class="truncate text-sm text-slate-500">{{ $instructor->subject_line }}</p>
                             @endif
                         </div>
-                    </div>
+                    </a>
                 @endforeach
             </div>
         </section>

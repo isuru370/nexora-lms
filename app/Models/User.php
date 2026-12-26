@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 /**
  * Users are not globally scoped (Super Admins have no teacher). Tenant
@@ -21,6 +22,7 @@ use Illuminate\Notifications\Notifiable;
 #[Fillable([
     'teacher_id', 'role', 'name', 'phone', 'email', 'zoom_email', 'password',
     'photo_path', 'subject_line', 'bio',
+    'profile_slug', 'cover_path', 'qualifications', 'about', 'youtube_url', 'facebook_url', 'show_on_site',
     'permissions', 'status', 'last_login_at', 'nexora_teacher_id',
 ])]
 #[Hidden(['password', 'remember_token', 'zoom_account_id', 'zoom_client_id', 'zoom_client_secret', 'zoom_webhook_secret'])]
@@ -43,7 +45,45 @@ class User extends Authenticatable
             'zoom_client_secret' => 'encrypted',
             'zoom_webhook_secret' => 'encrypted',
             'zoom_checked_at' => 'datetime',
+            'show_on_site' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Every institute teacher has a page address on their site.
+        static::saving(function (User $user) {
+            if ($user->role === Role::Instructor && ! $user->profile_slug && $user->teacher_id) {
+                $user->profile_slug = self::freeProfileSlug($user->teacher_id, $user->name, $user->id);
+            }
+        });
+    }
+
+    public static function freeProfileSlug(int $siteId, string $name, ?int $ignore = null): string
+    {
+        $base = Str::slug($name) ?: 'teacher';
+        $slug = $base;
+
+        for ($n = 2; self::query()->where('teacher_id', $siteId)->where('profile_slug', $slug)->when($ignore, fn ($q) => $q->whereKeyNot($ignore))->exists(); $n++) {
+            $slug = $base.'-'.$n;
+        }
+
+        return $slug;
+    }
+
+    /**
+     * The teacher's public page on the site, if it is shown.
+     */
+    public function profileUrl(): ?string
+    {
+        return $this->role === Role::Instructor && $this->profile_slug && $this->show_on_site && $this->isActive()
+            ? route('tenant.teachers.show', $this->profile_slug)
+            : null;
+    }
+
+    public function coverUrl(): ?string
+    {
+        return $this->cover_path ? asset('storage/'.$this->cover_path) : null;
     }
 
     /**

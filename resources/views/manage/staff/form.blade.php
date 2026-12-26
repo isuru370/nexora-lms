@@ -60,10 +60,25 @@
                                 : __('Zoom: this teacher adds their own Zoom keys under My Zoom in their panel (Settings → Zoom).') }}
                         </p>
                     @endif
-                    <x-ui.textarea name="bio" :label="__('Short description')" :value="$member->bio" :max="300" />
+                    <x-ui.textarea name="bio" :label="__('Short description')" :value="$member->bio" :max="300" :hint="__('One or two lines, on the teacher\'s card.')" />
                 @endif
             </div>
         </x-ui.card>
+
+        @if ($isTeacher)
+            <x-ui.card :title="__('Teacher page')" :description="__('A page students and visitors open from Our teachers: banner, about, classes and free videos. The teacher can change this too (My profile).')">
+                @include('manage.staff._profile', ['member' => $member])
+                <div class="mt-6 border-t border-slate-100 pt-5">
+                    <x-ui.toggle name="show_on_site" :checked="old('show_on_site', $member->show_on_site ?? true)"
+                        :label="__('Show on the site')" :hint="__('Off: the teacher is not in Our teachers and the page is hidden.')" />
+                    @if ($member->profileUrl())
+                        <a href="{{ $member->profileUrl() }}" target="_blank" class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-accent-700 hover:underline">
+                            <x-ui.icon name="external" class="size-4" /> {{ __('Open the teacher page') }}
+                        </a>
+                    @endif
+                </div>
+            </x-ui.card>
+        @endif
 
         <x-ui.card :title="__('What can they do?')">
             <div class="space-y-5">
