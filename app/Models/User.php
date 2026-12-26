@@ -23,7 +23,7 @@ use Illuminate\Notifications\Notifiable;
     'photo_path', 'subject_line', 'bio',
     'permissions', 'status', 'last_login_at', 'nexora_teacher_id',
 ])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'zoom_account_id', 'zoom_client_id', 'zoom_client_secret', 'zoom_webhook_secret'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -38,6 +38,11 @@ class User extends Authenticatable
             'role' => Role::class,
             'permissions' => 'array',
             'last_login_at' => 'datetime',
+            'zoom_account_id' => 'encrypted',
+            'zoom_client_id' => 'encrypted',
+            'zoom_client_secret' => 'encrypted',
+            'zoom_webhook_secret' => 'encrypted',
+            'zoom_checked_at' => 'datetime',
         ];
     }
 

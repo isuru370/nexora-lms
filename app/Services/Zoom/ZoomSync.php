@@ -4,6 +4,7 @@ namespace App\Services\Zoom;
 
 use App\Enums\Role;
 use App\Models\LiveSession;
+use App\Models\Offering;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Support\Str;
@@ -24,9 +25,26 @@ class ZoomSync
 {
     public function __construct(private ZoomClient $zoom) {}
 
+    /**
+     * Zoom keys anywhere on the site: its own, or (own mode) a teacher's.
+     */
     public function canUse(Teacher $site): bool
     {
-        return ZoomCredentials::for($site) !== null;
+        if (ZoomCredentials::for($site) !== null) {
+            return true;
+        }
+
+        return $site->zoomMode() === 'own' && User::query()
+            ->where('teacher_id', $site->id)->where('role', Role::Instructor->value)
+            ->whereNotNull('zoom_client_secret')->exists();
+    }
+
+    /**
+     * Meetings of this class are made automatically.
+     */
+    public function canUseFor(Offering $offering): bool
+    {
+        return ZoomCredentials::forOffering($offering) !== null;
     }
 
     /**
@@ -42,8 +60,10 @@ class ZoomSync
             return true; // has a link (pasted, or made already)
         }
 
-        return $this->attempt($session, function (ZoomCredentials $keys) use ($session) {
-            $meeting = $this->zoom->createMeeting($keys, $this->host($session), $this->payload($session) + [
+        $keys = ZoomCredentials::forOffering($session->offering);
+
+        return $this->attempt($session, $keys, function (ZoomCredentials $keys) use ($session) {
+            $meeting = $this->zoom->createMeeting($keys, $this->host($session, $keys), $this->payload($session) + [
                 'password' => Str::upper(Str::random(6)),
                 'settings' => $this->settings(),
             ]);
@@ -53,6 +73,7 @@ class ZoomSync
                 'zoom_meeting_id' => $meeting['id'],
                 'zoom_passcode' => $meeting['password'],
                 'zoom_managed' => true,
+                'zoom_user_id' => $keys->userId,
             ]);
         });
     }
@@ -70,7 +91,16 @@ class ZoomSync
             return $this->delete($session);
         }
 
-        return $this->attempt($session, fn (ZoomCredentials $keys) => $this->zoom->updateMeeting($keys, $session->zoom_meeting_id, $this->payload($session)));
+        $keys = ZoomCredentials::forSession($session);
+
+        if ($keys === null) {
+            // The account that made it has no keys any more: make a new one.
+            $this->forget($session);
+
+            return $this->ensure($session);
+        }
+
+        return $this->attempt($session, $keys, fn (ZoomCredentials $keys) => $this->zoom->updateMeeting($keys, $session->zoom_meeting_id, $this->payload($session)));
     }
 
     /**
@@ -83,10 +113,17 @@ class ZoomSync
             return true;
         }
 
-        return $this->attempt($session, function (ZoomCredentials $keys) use ($session) {
-            $this->zoom->deleteMeeting($keys, $session->zoom_meeting_id);
+        $keys = ZoomCredentials::forSession($session);
 
-            $session->forceFill(['zoom_join_url' => null, 'zoom_meeting_id' => null, 'zoom_passcode' => null, 'zoom_managed' => false]);
+        if ($keys === null) {
+            $this->forget($session); // cannot reach that account: just let go of the meeting
+
+            return true;
+        }
+
+        return $this->attempt($session, $keys, function (ZoomCredentials $keys) use ($session) {
+            $this->zoom->deleteMeeting($keys, $session->zoom_meeting_id);
+            $this->forget($session, save: false);
         });
     }
 
@@ -96,11 +133,11 @@ class ZoomSync
      */
     public function startUrl(LiveSession $session): ?string
     {
-        $keys = ZoomCredentials::for($session->offering->teacher()->firstOrFail());
-
-        if ($keys !== null && ! $session->zoom_join_url) {
+        if (! $session->zoom_join_url && ZoomCredentials::forOffering($session->offering) !== null) {
             $this->ensure($session);
         }
+
+        $keys = ZoomCredentials::forSession($session);
 
         if ($keys !== null && $session->zoom_managed && $session->zoom_meeting_id) {
             try {
@@ -117,13 +154,20 @@ class ZoomSync
         return $session->zoom_join_url ?: null;
     }
 
+    private function forget(LiveSession $session, bool $save = true): void
+    {
+        $session->forceFill(['zoom_join_url' => null, 'zoom_meeting_id' => null, 'zoom_passcode' => null, 'zoom_managed' => false, 'zoom_user_id' => null]);
+
+        if ($save) {
+            $session->save();
+        }
+    }
+
     /**
      * @param  callable(ZoomCredentials): void  $call
      */
-    private function attempt(LiveSession $session, callable $call): bool
+    private function attempt(LiveSession $session, ?ZoomCredentials $keys, callable $call): bool
     {
-        $keys = ZoomCredentials::for($session->offering->teacher()->firstOrFail());
-
         if ($keys === null) {
             return true; // no Zoom keys: links are pasted by hand
         }
@@ -141,10 +185,19 @@ class ZoomSync
     }
 
     /**
-     * The class's teacher's Zoom email, else the owner's, else the account owner ("me").
+     * Who hosts the meeting:
+     *  - a teacher's own account, the "shared" mode, or "own" mode on the
+     *    institute's keys (a teacher with no keys): the account owner ("me")
+     *  - otherwise: the class's teacher's Zoom email, else the site owner's, else "me"
      */
-    private function host(LiveSession $session): string
+    private function host(LiveSession $session, ZoomCredentials $keys): string
     {
+        $site = $session->offering->teacher()->firstOrFail();
+
+        if ($keys->userId !== null || in_array($site->zoomMode(), ['shared', 'own'], true)) {
+            return 'me';
+        }
+
         $instructor = $session->offering->instructor;
 
         if ($instructor?->zoom_email) {

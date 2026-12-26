@@ -49,8 +49,17 @@
                 </div>
 
                 @if ($isTeacher)
-                    <x-ui.input name="zoom_email" type="email" :label="__('Zoom email')" :value="$member->zoom_email"
-                        :hint="__('The Zoom user (in the institute\'s Zoom account) this teacher\'s meetings are made for. Teachers teaching at the same time need different Zoom users.')" />
+                    @php $zoomMode = app(\App\Tenancy\CurrentTeacher::class)->require()->zoomMode(); @endphp
+                    @if ($zoomMode === 'users')
+                        <x-ui.input name="zoom_email" type="email" :label="__('Zoom email')" :value="$member->zoom_email"
+                            :hint="__('The Zoom user (in the institute\'s Zoom account) this teacher\'s meetings are made for. Teachers teaching at the same time need different Zoom users.')" />
+                    @else
+                        <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-200/70">
+                            {{ $zoomMode === 'shared'
+                                ? __('Zoom: every meeting is made on the institute\'s account (Settings → Zoom). No Zoom email is needed.')
+                                : __('Zoom: this teacher adds their own Zoom keys under My Zoom in their panel (Settings → Zoom).') }}
+                        </p>
+                    @endif
                     <x-ui.textarea name="bio" :label="__('Short description')" :value="$member->bio" :max="300" />
                 @endif
             </div>

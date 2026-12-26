@@ -3,45 +3,46 @@
 namespace App\Http\Controllers\Manage;
 
 use App\Http\Controllers\Controller;
+use App\Models\Teacher;
 use App\Models\User;
-use App\Services\Zoom\ZoomClient;
 use App\Services\Zoom\ZoomCredentials;
 use App\Services\Zoom\ZoomException;
+use App\Services\Zoom\ZoomKeys;
 use App\Support\AuditLogger;
 use App\Tenancy\CurrentTeacher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
- * Owner only: the site's Zoom keys (Server-to-Server OAuth app), stored
- * encrypted and never shown again. A field left empty keeps the saved key.
+ * Owner only: the site's Zoom keys (Server-to-Server OAuth app), and for an
+ * institute how its teachers use Zoom (shared / users / own).
  */
 class ZoomSettingsController extends Controller
 {
+    public function __construct(private ZoomKeys $keys) {}
+
     public function update(Request $request, CurrentTeacher $current): RedirectResponse
     {
         $site = $current->require();
 
         if ($request->boolean('remove')) {
-            $site->forceFill(['zoom_account_id' => null, 'zoom_client_id' => null, 'zoom_client_secret' => null, 'zoom_webhook_secret' => null, 'zoom_checked_at' => null])->save();
-            AuditLogger::log('zoom.keys_removed', $site);
+            $this->keys->remove($site);
 
-            return redirect()->route('manage.settings')->withFragment('zoom')->with('status', __('Zoom keys removed. Class days keep the links they have.'));
+            return $this->back()->with('status', __('Zoom keys removed. Class days keep the links they have.'));
         }
 
         $data = $request->validate([
-            'zoom_account_id' => ['nullable', 'string', 'max:100'],
-            'zoom_client_id' => ['nullable', 'string', 'max:100'],
-            'zoom_client_secret' => ['nullable', 'string', 'max:200'],
-            'zoom_webhook_secret' => ['nullable', 'string', 'max:200'],
+            ...ZoomKeys::rules(),
             'zoom_email' => ['nullable', 'email', 'max:150'],
+            'zoom_mode' => ['nullable', Rule::in(Teacher::ZOOM_MODES)],
         ]);
 
-        $keys = collect($data)->only(['zoom_account_id', 'zoom_client_id', 'zoom_client_secret', 'zoom_webhook_secret'])
-            ->map(fn ($v) => is_string($v) ? trim($v) : $v)->filter()->all();
+        $this->keys->save($site, $data);
 
-        if ($keys !== []) {
-            $site->forceFill([...$keys, 'zoom_checked_at' => null])->save();
+        if ($site->isInstitute() && ! empty($data['zoom_mode']) && $data['zoom_mode'] !== $site->zoom_mode) {
+            $site->forceFill(['zoom_mode' => $data['zoom_mode']])->save();
+            AuditLogger::log('zoom.mode_changed', $site, ['mode' => $data['zoom_mode']]);
         }
 
         if ($request->has('zoom_email')) {
@@ -50,31 +51,30 @@ class ZoomSettingsController extends Controller
             $owner->update(['zoom_email' => ($data['zoom_email'] ?? null) ? strtolower(trim($data['zoom_email'])) : null]);
         }
 
-        AuditLogger::log('zoom.keys_saved', $site, array_keys($keys)); // names only, never values
-
-        return redirect()->route('manage.settings')->withFragment('zoom')->with('status', __('Zoom settings saved. Press Test connection to check them.'));
+        return $this->back()->with('status', __('Zoom settings saved.').(ZoomKeys::has($site) && ! $site->zoom_checked_at ? ' '.__('Press Test connection to check the keys.') : ''));
     }
 
-    public function test(CurrentTeacher $current, ZoomClient $zoom): RedirectResponse
+    public function test(CurrentTeacher $current): RedirectResponse
     {
         $site = $current->require();
         $keys = ZoomCredentials::for($site);
 
         if ($keys === null) {
-            return redirect()->route('manage.settings')->withFragment('zoom')->withErrors(['zoom' => __('Add the three Zoom keys first.')]);
+            return $this->back()->withErrors(['zoom' => __('Add the three Zoom keys first.')]);
         }
 
         try {
-            $me = $zoom->me($keys);
+            $me = $this->keys->test($site, $keys);
         } catch (ZoomException $e) {
-            return redirect()->route('manage.settings')->withFragment('zoom')->withErrors(['zoom' => $e->getMessage()]);
+            return $this->back()->withErrors(['zoom' => $e->getMessage()]);
         }
 
-        if (! $keys->fromEnv) {
-            $site->forceFill(['zoom_checked_at' => now()])->save();
-        }
-
-        return redirect()->route('manage.settings')->withFragment('zoom')
+        return $this->back()
             ->with('status', __('Zoom works. Connected to :email.', ['email' => $me['email']]).($keys->fromEnv ? ' '.__('(Using the ZOOM_* keys from .env, on this computer only.)') : ''));
+    }
+
+    private function back(): RedirectResponse
+    {
+        return redirect()->route('manage.settings')->withFragment('zoom');
     }
 }

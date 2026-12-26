@@ -14,7 +14,12 @@ class SettingsController extends Controller
 {
     public function edit(CurrentTeacher $current): View
     {
-        return view('manage.settings', ['teacher' => $current->require()]);
+        $site = $current->require();
+
+        return view('manage.settings', [
+            'teacher' => $site,
+            'zoomTeachers' => $site->isInstitute() ? $site->instructors()->orderBy('name')->get() : collect(),
+        ]);
     }
 
     public function update(UpdateSettingsRequest $request, CurrentTeacher $current, TeacherMedia $media): RedirectResponse

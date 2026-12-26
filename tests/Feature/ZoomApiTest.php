@@ -68,8 +68,9 @@ class ZoomApiTest extends TestCase
         $this->createStatus = $createStatus;
 
         Http::fake([
-            'zoom.us/oauth/token*' => fn () => $this->tokenStatus === 200
-                ? Http::response(['access_token' => 'tok-1', 'expires_in' => 3600])
+            // The token names the app it was given to: tok-1 (site), tok-<client id> (others).
+            'zoom.us/oauth/token*' => fn (Request $request) => $this->tokenStatus === 200
+                ? Http::response(['access_token' => $this->tokenFor($request), 'expires_in' => 3600])
                 : Http::response(['reason' => 'Invalid client_id or client_secret'], $this->tokenStatus),
             'api.zoom.us/v2/users/me' => Http::response(['email' => 'owner@apex.lk', 'first_name' => 'Apex', 'last_name' => 'Owner']),
             'api.zoom.us/v2/users/*/meetings' => function () {
@@ -84,6 +85,26 @@ class ZoomApiTest extends TestCase
                 ? Http::response(['id' => 1, 'start_url' => 'https://us06web.zoom.us/s/host-start?zak=abc'])
                 : Http::response(null, 204),
         ]);
+    }
+
+    private function tokenFor(Request $request): string
+    {
+        $client = explode(':', (string) base64_decode(substr($request->header('Authorization')[0] ?? '', 6)))[0];
+
+        return $client === 'cid-1' ? 'tok-1' : 'tok-'.$client;
+    }
+
+    private function useMode(string $mode): void
+    {
+        $this->actingAs($this->admin)->put($this->tenantUrl('apex', 'manage/settings/zoom'), ['zoom_mode' => $mode])->assertSessionHasNoErrors();
+        $this->assertSame($mode, $this->site->fresh()->zoomMode());
+    }
+
+    private function giveNimalOwnKeys(): void
+    {
+        $this->actingAs($this->nimal)->put($this->url('my-zoom'), [
+            'zoom_account_id' => 'acc-n', 'zoom_client_id' => 'nimal-app', 'zoom_client_secret' => 'sec-n', 'zoom_webhook_secret' => 'nimal-hook',
+        ])->assertSessionHasNoErrors();
     }
 
     private function in(callable $fn): mixed
@@ -395,5 +416,91 @@ class ZoomApiTest extends TestCase
             ->assertRedirect('https://us06web.zoom.us/s/host-start?zak=abc');
 
         Http::assertSent(fn ($request) => $request->method() === 'GET' && str_ends_with($request->url(), '/meetings/'.$first->zoom_meeting_id));
+    }
+
+    public function test_way_1_one_account_for_everyone_makes_every_meeting_on_the_account_owner(): void
+    {
+        $this->useMode('shared');
+        $this->fakeZoom();
+        $this->schedule();
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_contains($r->url(), '/users/me/meetings'));
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), 'nimal.zoom'));
+        $this->assertNull($this->sessions()->first()->zoom_user_id);
+    }
+
+    public function test_way_2_a_zoom_user_for_each_teacher_uses_the_teachers_zoom_email(): void
+    {
+        $this->useMode('users');
+        $this->fakeZoom();
+        $this->schedule();
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_contains($r->url(), '/users/nimal.zoom%40example.com/meetings'));
+    }
+
+    public function test_way_3_a_teachers_own_account_makes_changes_and_deletes_meetings_there(): void
+    {
+        $this->useMode('own');
+        $this->fakeZoom();
+        $this->giveNimalOwnKeys();
+
+        // Keys are encrypted and never shown.
+        $raw = DB::table('users')->where('id', $this->nimal->id)->value('zoom_client_secret');
+        $this->assertNotSame('sec-n', $raw);
+        $this->actingAs($this->nimal)->get($this->url('my-zoom'))->assertOk()->assertDontSee('sec-n')->assertSee('Your own Zoom account');
+
+        $this->schedule();
+        $first = $this->sessions()->first();
+        $this->assertSame($this->nimal->id, $first->zoom_user_id);
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_contains($r->url(), '/users/me/meetings') && $r->header('Authorization')[0] === 'Bearer tok-nimal-app');
+
+        // Cancelling deletes it on Nimal's account, even after the mode changed.
+        $this->useMode('users');
+        $this->actingAs($this->nimal)->put($this->url("live/{$first->id}/cancel"))->assertSessionHasNoErrors();
+        Http::assertSent(fn (Request $r) => $r->method() === 'DELETE' && $r->header('Authorization')[0] === 'Bearer tok-nimal-app');
+    }
+
+    public function test_way_3_a_teacher_without_own_keys_uses_the_institute_account(): void
+    {
+        $this->useMode('own');
+        $this->fakeZoom();
+        $this->schedule();
+
+        $this->assertNull($this->sessions()->first()->zoom_user_id);
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_contains($r->url(), '/users/me/meetings') && $r->header('Authorization')[0] === 'Bearer tok-1');
+    }
+
+    public function test_my_zoom_is_only_for_teachers_in_way_3(): void
+    {
+        $this->actingAs($this->nimal)->get($this->url('my-zoom'))->assertNotFound(); // way 2 (default)
+        $this->useMode('own');
+        $this->actingAs($this->nimal)->get($this->url('my-zoom'))->assertOk();
+        $this->actingAs($this->nimal)->get($this->url(''))->assertSee('My Zoom');
+        $this->actingAs($this->admin)->get($this->url('my-zoom'))->assertForbidden();
+
+        // A teacher-only site has no ways to choose.
+        $solo = $this->makeTeacher('kasun', ownerPhone: '+94770000200');
+        $solo->forceFill(['zoom_mode' => 'own'])->save();
+        $this->assertSame('users', $solo->fresh()->zoomMode());
+        $this->actingAs($this->admin)->get($this->tenantUrl('apex', 'manage/settings'))->assertOk()
+            ->assertSee('How do your teachers use Zoom?')->assertSee('Your teachers and Zoom');
+    }
+
+    public function test_a_webhook_signed_by_a_teachers_own_app_ends_only_their_meeting(): void
+    {
+        $this->useMode('own');
+        $this->fakeZoom();
+        $this->giveNimalOwnKeys();
+        $this->schedule();
+        $first = $this->sessions()->first();
+        $body = ['event' => 'meeting.ended', 'payload' => ['object' => ['id' => $first->zoom_meeting_id]]];
+
+        // The institute's secret cannot end a meeting on Nimal's account.
+        $this->webhook($body)->assertOk();
+        $this->assertNull($this->sessions()->first()->ended_at);
+
+        $this->webhook($body, 'nimal-hook')->assertOk();
+        $this->assertNotNull($this->sessions()->first()->ended_at);
+        $this->webhook($body, 'someone-else')->assertUnauthorized();
     }
 }

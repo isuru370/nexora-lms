@@ -140,7 +140,7 @@ class LiveController extends Controller
             'offering' => $session->offering,
             'audience' => $recording->audience($session),
             'showContacts' => $this->user()->seesStudentContacts(),
-            'zoomReady' => app(ZoomSync::class)->canUse($session->offering->teacher()->firstOrFail()),
+            'zoomReady' => app(ZoomSync::class)->canUseFor($session->offering),
         ]);
     }
 
@@ -188,7 +188,7 @@ class LiveController extends Controller
     public function zoom(LiveSession $session, ZoomSync $zoom): RedirectResponse
     {
         $this->ensureManageable($session->offering);
-        abort_unless($zoom->canUse($session->offering->teacher()->firstOrFail()), 404);
+        abort_unless($zoom->canUseFor($session->offering), 404);
 
         $session->load('offering.instructor');
         $ok = $session->zoom_managed && $session->zoom_sync !== 'failed' ? $zoom->update($session) : $zoom->ensure($session);

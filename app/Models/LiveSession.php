@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'teacher_id', 'offering_id', 'live_series_id', 'starts_at', 'ends_at', 'title',
-    'zoom_join_url', 'zoom_meeting_id', 'zoom_passcode', 'zoom_managed', 'zoom_sync', 'zoom_error', 'edited_alone',
+    'zoom_join_url', 'zoom_meeting_id', 'zoom_passcode', 'zoom_managed', 'zoom_user_id', 'zoom_sync', 'zoom_error', 'edited_alone',
     'cancelled_at', 'cancel_reason', 'ended_at', 'lesson_id',
 ])]
 #[Hidden(['zoom_join_url', 'zoom_passcode'])]
