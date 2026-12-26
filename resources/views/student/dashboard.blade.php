@@ -28,7 +28,7 @@
             {{-- One row that scrolls sideways on small screens. --}}
             <div class="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:-mx-0 sm:px-0">
                 @foreach ($instructors as $instructor)
-                    <a href="{{ route('student.classes', ['teacher' => $instructor->id]) }}"
+                    <a href="{{ $instructor->profileUrl() ?? route('student.classes', ['teacher' => $instructor->id]) }}"
                         class="flex w-40 shrink-0 snap-start flex-col items-center rounded-2xl bg-white p-4 text-center shadow-card ring-1 ring-slate-200/70 transition hover:-translate-y-0.5 hover:shadow-float">
                         <x-ui.avatar :src="$instructor->photoUrl()" :initials="$instructor->initials()" size="lg" />
                         <span class="mt-3 line-clamp-2 text-sm font-semibold text-slate-900">{{ $instructor->name }}</span>

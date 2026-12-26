@@ -19,7 +19,7 @@ class LandingController extends Controller
             'offerings' => $offerings->groupBy('subject'),
             // Institute teachers who have a published class, as students see them.
             'instructors' => $site->isInstitute()
-                ? $offerings->pluck('instructor')->filter(fn ($user) => $user?->isActive())->unique('id')->sortBy('name')->values()
+                ? $offerings->pluck('instructor')->filter(fn ($user) => $user?->isActive() && $user->show_on_site)->unique('id')->sortBy('name')->values()
                 : collect(),
         ]);
     }

@@ -112,6 +112,12 @@ Old one-time codes are deleted every night (`model:prune`, 03:10): the server ne
 - **Class picture:** on the class form (cut to 1280 × 720), shown on class cards.
 - **Other fees:** on the class form (owner and assistants only) a class can have more fees besides its own, e.g. *Sibling discount 2,000*, *Free card 0*. A student starts on the class fee; on the Students page the owner or an assistant gives them another (`enrolments.offering_fee_id`). A fee of 0 is a **free card**: every month is open without paying. Removing a fee puts its students back on the class fee. The student sees *Your fee* on the class page.
 
+## Teacher pages (institutes)
+
+- Every institute teacher has a public page, **`/teachers/<name>`** (`users.profile_slug`, made from the name, unique per site). Anyone can open it, logged in or not. It shows a full-width **banner** (1600 × 500), photo, name, subjects, **qualifications**, **About** (up to 1500 characters), YouTube / Facebook buttons, the next 3 live days, the teacher's **published classes**, and **Free videos** (published lessons set to *Free for everyone* in those classes). It shows no phone or email.
+- The page is filled by the admin (**Teachers & staff → Teacher page**, with **Show on the site** on / off) or by the teacher (**My profile**: photo, subjects, short and long description, banner, links; not the name, the login or the switch).
+- Links to it: **Our teachers** on the site and on the student home page, and the teacher's name on a class page. A hidden or inactive teacher has no page and is not in Our teachers.
+
 ## Students' home page banners (slider)
 
 - **Settings → Banner & colour → Add a banner** (owner): up to **5** pictures (cut to 1600 × 500), `banners` table. When a student taps one: **Nothing**, **A class** (its page, if published), **A page** (All classes, My classes, Live classes, WhatsApp us), or **Any link** (new tab). An optional **button** on the picture (e.g. *Join now*). Optional **From / To** dates (Sri Lanka date), **On / Off**, ↑ ↓ order.

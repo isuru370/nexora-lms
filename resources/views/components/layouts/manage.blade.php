@@ -23,6 +23,9 @@
         @else
             <x-ui.nav-link icon="video" soon>{{ __('Live classes') }}</x-ui.nav-link>
         @endif
+        @if (auth()->user()->isInstructor())
+            <x-ui.nav-link :href="route('manage.my-profile')" icon="users" :active="request()->routeIs('manage.my-profile*')">{{ __('My profile') }}</x-ui.nav-link>
+        @endif
         @if (auth()->user()->isInstructor() && $teacher->zoomMode() === 'own')
             <x-ui.nav-link :href="route('manage.my-zoom')" icon="settings" :active="request()->routeIs('manage.my-zoom*')">{{ __('My Zoom') }}</x-ui.nav-link>
         @endif

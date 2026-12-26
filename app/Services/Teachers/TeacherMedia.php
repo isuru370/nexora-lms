@@ -91,6 +91,22 @@ class TeacherMedia
     }
 
     /**
+     * The banner of an institute teacher's page, 1600 x 500 JPEG.
+     */
+    public function storeStaffCover(User $user, UploadedFile $file): void
+    {
+        $image = $this->cropTo($this->load($file), 1600, 500);
+        $path = $this->save($user->teacher()->firstOrFail(), "staff-{$user->getKey()}-cover", $image, 'jpg');
+
+        $this->replaceOn($user, 'cover_path', $path);
+    }
+
+    public function removeStaffCover(User $user): void
+    {
+        $this->replaceOn($user, 'cover_path', null);
+    }
+
+    /**
      * A class picture, 1280 x 720 (16:9) JPEG.
      */
     public function storeCover(Offering $offering, UploadedFile $file): void

@@ -11,6 +11,7 @@ use App\Services\Staff\StaffResult;
 use App\Services\Teachers\TeacherMedia;
 use App\Support\AuditLogger;
 use App\Support\Phone;
+use App\Support\TeacherProfile;
 use App\Tenancy\CurrentTeacher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -69,6 +70,11 @@ class StaffController extends Controller
             'photo' => $request->file('photo'),
         ]);
 
+        if ($result->user->isInstructor()) {
+            $result->user->update(['show_on_site' => $request->boolean('show_on_site', true)]);
+            TeacherProfile::save($result->user, $request, $request->validated(), app(TeacherMedia::class));
+        }
+
         return $this->afterInvite($result, __(':name was added.', ['name' => $result->user->name]));
     }
 
@@ -88,6 +94,11 @@ class StaffController extends Controller
             $media->storeStaffPhoto($staff, $request->file('photo'));
         } elseif ($request->boolean('remove_photo')) {
             $media->removeStaffPhoto($staff);
+        }
+
+        if ($staff->isInstructor()) {
+            $staff->update(['show_on_site' => $request->boolean('show_on_site')]);
+            TeacherProfile::save($staff, $request, $request->validated(), $media);
         }
 
         AuditLogger::log('staff.updated', $staff, array_keys($staff->getChanges()));
