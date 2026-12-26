@@ -9,6 +9,7 @@ use App\Support\Domains;
 use App\Tenancy\CurrentTeacher;
 use Database\Factories\TeacherFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'slug', 'kind', 'display_name', 'banner_link', 'subject_line', 'photo_path', 'bio', 'logo_path', 'brand_color',
     'phone', 'whatsapp', 'status', 'trial_ends_on', 'features', 'custom_domain',
 ])]
+#[Hidden(['zoom_account_id', 'zoom_client_id', 'zoom_client_secret', 'zoom_webhook_secret'])]
 class Teacher extends Model
 {
     /** @use HasFactory<TeacherFactory> */
@@ -30,6 +32,11 @@ class Teacher extends Model
     {
         return [
             'kind' => SiteKind::class,
+            'zoom_account_id' => 'encrypted',
+            'zoom_client_id' => 'encrypted',
+            'zoom_client_secret' => 'encrypted',
+            'zoom_webhook_secret' => 'encrypted',
+            'zoom_checked_at' => 'datetime',
             'status' => TeacherStatus::class,
             'trial_ends_on' => 'date',
             'features' => 'array',

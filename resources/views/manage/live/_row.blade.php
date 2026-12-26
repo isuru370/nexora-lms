@@ -12,7 +12,8 @@
         <p class="truncate text-xs text-slate-500">
             {{ $session->local()->format('l') }} · {{ $session->local()->format('g.i A') }} – {{ $session->local('ends_at')->format('g.i A') }}
             · {{ trans_choice('{0} nobody joined|{1} 1 joined|[2,*] :count joined', $session->attendances_count, ['count' => $session->attendances_count]) }}
-            @if (! $session->zoom_join_url) · <span class="text-amber-700">{{ __('no Zoom link') }}</span> @endif
+            @if ($session->zoom_sync === 'failed') · <span class="text-red-700">{{ __('Zoom failed') }}</span>
+            @elseif (! $session->zoom_join_url) · <span class="text-amber-700">{{ __('no Zoom link yet') }}</span> @endif
         </p>
     </div>
     <div class="flex shrink-0 items-center gap-2">

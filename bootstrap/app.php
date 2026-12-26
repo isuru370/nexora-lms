@@ -33,6 +33,9 @@ return Application::configure(basePath: dirname(__DIR__))
             prepend: ResolveTenant::class,
         );
 
+        // Zoom calls this with its own signature, not a CSRF token.
+        $middleware->validateCsrfTokens(except: ['zoom/webhook']);
+
         $middleware->alias([
             'tenant' => EnsureTenant::class,
             'central' => EnsureCentral::class,

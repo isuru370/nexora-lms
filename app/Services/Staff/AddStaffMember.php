@@ -47,6 +47,7 @@ class AddStaffMember
                 'password' => Str::random(40),
                 'subject_line' => ($data['subject_line'] ?? null) ?: $existing?->subjectLine,
                 'bio' => ($data['bio'] ?? null) ?: $existing?->bio,
+                'zoom_email' => $data['zoom_email'] ?? null,
                 'permissions' => $data['permissions'] ?? [],
             ]);
 

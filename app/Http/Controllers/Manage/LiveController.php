@@ -10,6 +10,7 @@ use App\Models\Offering;
 use App\Models\User;
 use App\Services\Live\LiveRecording;
 use App\Services\Live\LiveSchedule;
+use App\Services\Zoom\ZoomSync;
 use App\Support\AuditLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -145,6 +146,7 @@ class LiveController extends Controller
             'offering' => $session->offering,
             'audience' => $recording->audience($session),
             'showContacts' => $this->user()->seesStudentContacts(),
+            'zoomReady' => app(ZoomSync::class)->canUse($session->offering->teacher()->firstOrFail()),
         ]);
     }
 
@@ -163,11 +165,15 @@ class LiveController extends Controller
         return redirect()->route('manage.live.show', $session)->with('status', __('Saved.'));
     }
 
-    public function cancel(Request $request, LiveSession $session): RedirectResponse
+    public function cancel(Request $request, LiveSession $session, ZoomSync $zoom): RedirectResponse
     {
         $this->ensureManageable($session->offering);
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:200']]);
         $cancel = ! $request->boolean('restore');
+
+        if ($cancel) {
+            $zoom->delete($session);
+        }
 
         $session->update([
             'cancelled_at' => $cancel ? now() : null,
@@ -175,7 +181,27 @@ class LiveController extends Controller
         ]);
         AuditLogger::log($cancel ? 'live.day_cancelled' : 'live.day_restored', $session);
 
+        if (! $cancel) {
+            $this->schedule->prepareZoom($session->offering);
+        }
+
         return back()->with('status', $cancel ? __('Class day cancelled. Students see it as cancelled.') : __('Class day is back on.'));
+    }
+
+    /**
+     * "Create Zoom now" (any date), or retry after a Zoom error.
+     */
+    public function zoom(LiveSession $session, ZoomSync $zoom): RedirectResponse
+    {
+        $this->ensureManageable($session->offering);
+        abort_unless($zoom->canUse($session->offering->teacher()->firstOrFail()), 404);
+
+        $session->load('offering.instructor');
+        $ok = $session->zoom_managed && $session->zoom_sync !== 'failed' ? $zoom->update($session) : $zoom->ensure($session);
+
+        return back()->with('status', $ok
+            ? __('Zoom meeting ready.')
+            : __('Zoom did not work: :error', ['error' => $session->fresh()->zoom_error]));
     }
 
     public function recording(Request $request, LiveSession $session, LiveRecording $recording): RedirectResponse

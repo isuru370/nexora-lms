@@ -107,6 +107,7 @@ Route::middleware('tenant')->group(function () {
             Route::put('live/{session}', [Manage\LiveController::class, 'updateDay'])->name('live.day.update');
             Route::put('live/{session}/cancel', [Manage\LiveController::class, 'cancel'])->name('live.cancel');
             Route::put('live/{session}/recording', [Manage\LiveController::class, 'recording'])->name('live.recording');
+            Route::post('live/{session}/zoom', [Manage\LiveController::class, 'zoom'])->middleware('throttle:20,1')->name('live.zoom');
         });
 
         // Students (owner, or staff with the "students" permission; an
@@ -131,6 +132,8 @@ Route::middleware('tenant')->group(function () {
 
             Route::get('settings', [Manage\SettingsController::class, 'edit'])->name('settings');
             Route::put('settings', [Manage\SettingsController::class, 'update'])->name('settings.update');
+            Route::put('settings/zoom', [Manage\ZoomSettingsController::class, 'update'])->name('settings.zoom');
+            Route::post('settings/zoom/test', [Manage\ZoomSettingsController::class, 'test'])->middleware('throttle:10,1')->name('settings.zoom.test');
 
             // Teachers (institutes) and assistants
             Route::get('staff/lookup', [Manage\StaffController::class, 'lookup'])->middleware('throttle:30,1')->name('staff.lookup');
@@ -142,6 +145,9 @@ Route::middleware('tenant')->group(function () {
 
     // Public + student portal
     Route::get('/', Tenant\LandingController::class)->name('tenant.home');
+
+    // Zoom event notifications (checked with the site's Zoom secret token)
+    Route::post('zoom/webhook', Tenant\ZoomWebhookController::class)->middleware('throttle:120,1')->name('tenant.zoom.webhook');
     Route::get('classes/{offering:slug}', [Tenant\OfferingController::class, 'show'])->name('tenant.offerings.show');
     Route::get('lessons/{lesson}', [Tenant\LessonController::class, 'show'])->name('tenant.lessons.show');
 

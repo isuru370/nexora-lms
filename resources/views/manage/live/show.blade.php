@@ -38,6 +38,23 @@
                             @endif
                         </dd>
                     </div>
+                    @if ($zoomReady && ! $session->cancelled_at && $session->ends_at->isFuture())
+                        <div class="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/70">
+                            @if ($session->zoom_sync === 'failed')
+                                <p class="text-xs text-red-700">{{ __('Zoom did not work: :error', ['error' => $session->zoom_error]) }}</p>
+                            @elseif ($session->zoom_managed)
+                                <p class="text-xs text-slate-600">{{ __('Zoom meeting made by NexoraLMS. It follows changes to this day.') }}</p>
+                            @elseif (! $session->zoom_join_url)
+                                <p class="text-xs text-slate-600">{{ __('The Zoom meeting is made :days days before the class.', ['days' => config('nexora.zoom.days_ahead')]) }}</p>
+                            @endif
+                            @if ($session->zoom_sync === 'failed' || ! $session->zoom_join_url)
+                                <form method="POST" action="{{ route('manage.live.zoom', $session) }}" class="mt-2">
+                                    @csrf
+                                    <x-ui.button variant="secondary" size="sm" icon="video">{{ $session->zoom_sync === 'failed' ? __('Try again') : __('Create Zoom now') }}</x-ui.button>
+                                </form>
+                            @endif
+                        </div>
+                    @endif
                     @if ($session->cancelled_at && $session->cancel_reason)
                         <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Reason') }}</dt><dd class="text-right text-slate-900">{{ $session->cancel_reason }}</dd></div>
                     @endif

@@ -19,7 +19,7 @@ use Illuminate\Notifications\Notifiable;
  * isolation for login and sessions is done by TenantUserProvider.
  */
 #[Fillable([
-    'teacher_id', 'role', 'name', 'phone', 'email', 'password',
+    'teacher_id', 'role', 'name', 'phone', 'email', 'zoom_email', 'password',
     'photo_path', 'subject_line', 'bio',
     'permissions', 'status', 'last_login_at', 'nexora_teacher_id',
 ])]

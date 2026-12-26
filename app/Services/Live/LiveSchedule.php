@@ -6,6 +6,7 @@ use App\Models\LiveSeries;
 use App\Models\LiveSession;
 use App\Models\Offering;
 use App\Models\User;
+use App\Services\Zoom\ZoomSync;
 use App\Support\AuditLogger;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
@@ -23,6 +24,22 @@ class LiveSchedule
 {
     public const MAX_DAYS = 400;
 
+    public function __construct(private ZoomSync $zoom) {}
+
+    /**
+     * Zoom meetings for the days of this class in the next 14 days that
+     * have no link (only when the site has Zoom keys).
+     */
+    public function prepareZoom(Offering $offering): void
+    {
+        $offering->liveSessions()->notCancelled()
+            ->where('ends_at', '>', now())
+            ->where('starts_at', '<', now()->addDays((int) config('nexora.zoom.days_ahead')))
+            ->whereNull('zoom_join_url')
+            ->with('offering.instructor')
+            ->each(fn (LiveSession $s) => $this->zoom->ensure($s));
+    }
+
     /**
      * @param  array{starts_on: string, ends_on: string, weekdays: list<int>, start_time: string, end_time: string, title?: ?string, zoom_join_url?: ?string, zoom_meeting_id?: ?string, zoom_passcode?: ?string}  $data
      */
@@ -30,7 +47,7 @@ class LiveSchedule
     {
         $days = $this->dates($data);
 
-        return DB::transaction(function () use ($offering, $data, $by, $days): LiveSeries {
+        $series = DB::transaction(function () use ($offering, $data, $by, $days): LiveSeries {
             $series = $offering->liveSeries()->create([...$this->seriesFields($data), 'created_by' => $by->id]);
 
             foreach ($days as $date) {
@@ -41,6 +58,10 @@ class LiveSchedule
 
             return $series;
         });
+
+        $this->prepareZoom($offering);
+
+        return $series;
     }
 
     /**
@@ -52,13 +73,15 @@ class LiveSchedule
     {
         $this->dates($data); // validates the range
 
-        return DB::transaction(function () use ($series, $data, $includeEditedAlone): array {
+        $result = DB::transaction(function () use ($series, $data, $includeEditedAlone): array {
             $series->update($this->seriesFields($data));
             $now = CarbonImmutable::now();
 
-            $future = $series->sessions()->where('starts_at', '>', $now)->withCount('attendances')->get();
+            $future = $series->sessions()->where('starts_at', '>', $now)->withCount('attendances')->with('offering')->get();
             $kept = $future->filter(fn (LiveSession $s) => ($s->edited_alone && ! $includeEditedAlone) || $s->attendances_count > 0 || $s->lesson_id);
-            $series->sessions()->whereIn('id', $future->diff($kept)->modelKeys())->delete();
+            $removed = $future->diff($kept);
+            $removed->each(fn (LiveSession $s) => $this->zoom->delete($s));
+            $series->sessions()->whereIn('id', $removed->modelKeys())->delete();
 
             $keptDays = $kept->map(fn (LiveSession $s) => $s->local()->toDateString())->all();
             $changed = 0;
@@ -78,6 +101,10 @@ class LiveSchedule
 
             return ['changed' => $changed, 'kept' => $kept->count()];
         });
+
+        $this->prepareZoom($series->offering);
+
+        return $result;
     }
 
     /**
@@ -85,8 +112,10 @@ class LiveSchedule
      */
     public function endSeries(LiveSeries $series): int
     {
-        $removed = $series->sessions()->where('starts_at', '>', CarbonImmutable::now())
-            ->whereDoesntHave('attendances')->whereNull('lesson_id')->delete();
+        $days = $series->sessions()->where('starts_at', '>', CarbonImmutable::now())
+            ->whereDoesntHave('attendances')->whereNull('lesson_id')->with('offering')->get();
+        $days->each(fn (LiveSession $s) => $this->zoom->delete($s));
+        $removed = $series->sessions()->whereIn('id', $days->modelKeys())->delete();
 
         AuditLogger::log('live.series_ended', $series, ['removed' => $removed]);
 
@@ -114,12 +143,29 @@ class LiveSchedule
         if ($session === null) {
             $session = $offering->liveSessions()->create($fields);
             AuditLogger::log('live.day_added', $session);
-        } else {
-            $session->update([...$fields, 'edited_alone' => $session->live_series_id !== null]);
-            AuditLogger::log('live.day_changed', $session, array_keys($session->getChanges()));
+            $this->prepareZoom($offering);
+
+            return $session->refresh();
         }
 
-        return $session;
+        // A meeting NexoraLMS made: kept (with its ID and passcode) unless a
+        // different link is typed in, which replaces it.
+        if ($session->zoom_managed) {
+            if ($fields['zoom_join_url'] && $fields['zoom_join_url'] !== $session->zoom_join_url) {
+                $this->zoom->delete($session);
+                $fields['zoom_managed'] = false;
+            } else {
+                unset($fields['zoom_join_url'], $fields['zoom_meeting_id'], $fields['zoom_passcode']);
+            }
+        }
+
+        $session->update([...$fields, 'edited_alone' => $session->live_series_id !== null]);
+        AuditLogger::log('live.day_changed', $session, array_keys($session->getChanges()));
+
+        $this->zoom->update($session);
+        $this->prepareZoom($offering);
+
+        return $session->refresh();
     }
 
     /**
