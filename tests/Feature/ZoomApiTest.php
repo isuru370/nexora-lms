@@ -319,7 +319,7 @@ class ZoomApiTest extends TestCase
         $this->actingAs($this->admin)->put($this->url('settings/zoom'), ['zoom_client_secret' => ''])->assertRedirect();
         $this->assertSame('SECRET-REAL', $this->site->fresh()->zoom_client_secret);
 
-        $this->actingAs($this->admin)->get($this->url('settings'))
+        $this->actingAs($this->admin)->get($this->url('settings/zoom'))
             ->assertOk()->assertSee('Keys saved')->assertDontSee('SECRET-REAL')->assertDontSee('ACC-REAL')->assertDontSee('CID-REAL');
         $this->assertStringNotContainsString('SECRET-REAL', json_encode($this->site->fresh()->toArray()));
 
@@ -482,7 +482,7 @@ class ZoomApiTest extends TestCase
         $solo = $this->makeTeacher('kasun', ownerPhone: '+94770000200');
         $solo->forceFill(['zoom_mode' => 'own'])->save();
         $this->assertSame('users', $solo->fresh()->zoomMode());
-        $this->actingAs($this->admin)->get($this->tenantUrl('apex', 'manage/settings'))->assertOk()
+        $this->actingAs($this->admin)->get($this->tenantUrl('apex', 'manage/settings/zoom'))->assertOk()
             ->assertSee('How do your teachers use Zoom?')->assertSee('Your teachers and Zoom');
     }
 

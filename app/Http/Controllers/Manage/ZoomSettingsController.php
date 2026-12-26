@@ -75,6 +75,6 @@ class ZoomSettingsController extends Controller
 
     private function back(): RedirectResponse
     {
-        return redirect()->route('manage.settings')->withFragment('zoom');
+        return redirect()->route('manage.settings.zoom.edit');
     }
 }

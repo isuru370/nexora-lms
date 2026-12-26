@@ -170,4 +170,23 @@ class TeacherProfileTest extends TestCase
             ]))
             ->assertSessionHasErrors(['brand_color', 'whatsapp']);
     }
+
+    public function test_settings_are_three_pages_and_each_saves_only_its_own_fields(): void
+    {
+        $kasun = $this->makeTeacher('kasun');
+        $name = $kasun->display_name;
+        $owner = $this->ownerOf($kasun);
+        $url = fn (string $path) => $this->tenantUrl('kasun', 'manage/'.$path);
+
+        $this->actingAs($owner)->get($url('settings'))->assertOk()->assertSee('Display name')->assertDontSee('Brand colour')->assertSee('Banner &amp; colour', false);
+        $this->actingAs($owner)->get($url('settings/look'))->assertOk()->assertSee('Brand colour')->assertDontSee('Display name');
+        $this->actingAs($owner)->get($url('settings/zoom'))->assertOk()->assertSee('Your Zoom keys')->assertDontSee('Display name');
+
+        // The colour page has no name field: the name stays.
+        $this->actingAs($owner)->put($url('settings'), ['section' => 'look', 'brand_color' => '#059669', 'banner_link' => ''])
+            ->assertSessionHasNoErrors()->assertRedirect($url('settings/look'));
+        $kasun->refresh();
+        $this->assertSame('#059669', $kasun->brand_color);
+        $this->assertSame($name, $kasun->display_name);
+    }
 }
