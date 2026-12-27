@@ -20,9 +20,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 #[Fillable([
     'slug', 'kind', 'display_name', 'subject_line', 'photo_path', 'bio', 'logo_path', 'brand_color', 'sidebar_color',
-    'phone', 'whatsapp', 'status', 'trial_ends_on', 'features', 'custom_domain', 'zoom_mode', 'bank_accounts', 'payment_note', 'teacher_settings', 'admission_on', 'admission_fee', 'admission_note', 'remind_text', 'auto_remind', 'auto_remind_day', 'auto_remind_sms',
+    'phone', 'whatsapp', 'status', 'trial_ends_on', 'features', 'custom_domain', 'zoom_mode', 'bank_accounts', 'payment_note', 'teacher_settings', 'admission_on', 'admission_fee', 'admission_note', 'remind_text', 'auto_remind', 'auto_remind_day', 'auto_remind_sms', 'nexora_url', 'nexora_key',
 ])]
-#[Hidden(['zoom_account_id', 'zoom_client_id', 'zoom_client_secret', 'zoom_webhook_secret'])]
+#[Hidden(['zoom_account_id', 'zoom_client_id', 'zoom_client_secret', 'zoom_webhook_secret', 'nexora_key'])]
 class Teacher extends Model
 {
     /** @use HasFactory<TeacherFactory> */
@@ -53,6 +53,7 @@ class Teacher extends Model
             'paid_until' => 'date',
             'bank_accounts' => 'array',
             'teacher_settings' => 'array',
+            'nexora_key' => 'encrypted',
             'admission_on' => 'boolean',
             'auto_remind' => 'boolean',
             'auto_remind_sms' => 'boolean',

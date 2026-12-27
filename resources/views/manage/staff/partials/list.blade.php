@@ -14,6 +14,12 @@
                     @elseif ($waiting)
                         <x-ui.badge color="amber">{{ __('Link not opened yet') }}</x-ui.badge>
                     @endif
+                    @if ($person->nexora_teacher_id)
+                        <x-ui.badge color="slate" title="{{ $person->nexora_synced_at ? __('Updated :date', ['date' => $person->nexora_synced_at->timezone(config('nexora.display_timezone'))->format('d M Y')]) : '' }}">{{ __('From Nexora') }}</x-ui.badge>
+                        @if ($person->nexora_active === false)
+                            <x-ui.badge color="amber">{{ __('Inactive in Nexora') }}</x-ui.badge>
+                        @endif
+                    @endif
                 </p>
                 <p class="truncate text-xs text-slate-500">
                     {{ \App\Support\Phone::display($person->phone) }} · {{ $person->email }}
