@@ -44,6 +44,8 @@
                     @endif
                 </span>
             </x-ui.nav-link>
+        @elseif (auth()->user()->seesClassPayments())
+            <x-ui.nav-link :href="route('manage.class-payments')" icon="wallet" :active="request()->routeIs('manage.class-payments')">{{ __('Payments') }}</x-ui.nav-link>
         @endif
 
         <p class="px-3 pt-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-400">{{ __('Site') }}</p>

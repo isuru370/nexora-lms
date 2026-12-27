@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Tenancy\CurrentTeacher;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -158,6 +159,17 @@ class User extends Authenticatable
     public function isInstructor(): bool
     {
         return $this->role === Role::Instructor;
+    }
+
+    /**
+     * An institute teacher may look at (not change) the payments of their
+     * own classes when the institute turns it on in Settings → Teachers.
+     */
+    public function seesClassPayments(): bool
+    {
+        $site = app(CurrentTeacher::class)->get();
+
+        return $this->isInstructor() && $site !== null && $site->id === $this->teacher_id && $site->teacherSetting('see_payments');
     }
 
     /**

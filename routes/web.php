@@ -133,6 +133,9 @@ Route::middleware('tenant')->group(function () {
 
         // Students (owner, or staff with the "students" permission; an
         // institute teacher sees only students of their own classes)
+        // An institute teacher: their classes' payments, read only (Settings → Teachers).
+        Route::get('class-payments', [Manage\ClassPaymentController::class, 'index'])->middleware(['auth', 'role:instructor'])->name('class-payments');
+
         // Slips, approve / reject, cash, receipts: the owner and assistants only.
         Route::middleware(['auth', 'role:teacher,assistant', 'permission:payments'])->group(function () {
             Route::get('payments', [Manage\PaymentController::class, 'index'])->name('payments.index');
@@ -174,6 +177,8 @@ Route::middleware('tenant')->group(function () {
             Route::get('settings/zoom', [Manage\SettingsController::class, 'zoom'])->name('settings.zoom.edit');
             Route::put('settings', [Manage\SettingsController::class, 'update'])->name('settings.update');
             Route::put('settings/zoom', [Manage\ZoomSettingsController::class, 'update'])->name('settings.zoom');
+            Route::get('settings/teachers', [Manage\TeacherSettingsController::class, 'edit'])->name('settings.teachers');
+            Route::put('settings/teachers', [Manage\TeacherSettingsController::class, 'update'])->name('settings.teachers.update');
             Route::get('settings/payments', [Manage\PaymentSettingsController::class, 'edit'])->name('settings.payments');
             Route::put('settings/payments', [Manage\PaymentSettingsController::class, 'update'])->name('settings.payments.update');
             Route::get('settings/billing', [Manage\BillingController::class, 'show'])->name('billing');
