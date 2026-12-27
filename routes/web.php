@@ -150,7 +150,23 @@ Route::middleware('tenant')->group(function () {
             Route::get('payments/{payment}/receipt', [Manage\PaymentController::class, 'receipt'])->name('payments.receipt');
             Route::put('payments/{payment}/approve', [Manage\PaymentController::class, 'approve'])->name('payments.approve');
             Route::put('payments/{payment}/reject', [Manage\PaymentController::class, 'reject'])->name('payments.reject');
-            Route::post('enrolments/{enrolment}/cash', [Manage\PaymentController::class, 'cash'])->name('payments.cash');
+            Route::get('students/{student}/take-payment', [Manage\OfficePaymentController::class, 'create'])->name('payments.office');
+            Route::post('students/{student}/take-payment', [Manage\OfficePaymentController::class, 'store'])->name('payments.office.store');
+            Route::put('students/{student}/admission', [Manage\OfficePaymentController::class, 'admission'])->name('students.admission');
+            Route::get('income/create', [Manage\IncomeController::class, 'create'])->name('income.create');
+            Route::get('income/students', [Manage\IncomeController::class, 'students'])->middleware('throttle:60,1')->name('income.students');
+            Route::post('income', [Manage\IncomeController::class, 'store'])->name('income.store');
+            Route::get('receipts', [Manage\ReceiptController::class, 'index'])->name('receipts.index');
+            Route::get('receipts/excel', [Manage\ReceiptController::class, 'export'])->middleware('throttle:20,1')->name('receipts.excel');
+            Route::get('receipts/print', [Manage\ReceiptController::class, 'print'])->name('receipts.print');
+            Route::put('receipts/{receipt}/void', [Manage\ReceiptController::class, 'void'])->name('receipts.void');
+        });
+
+        // Class extras (seminar, tute, paper): like fee options, by anyone with "payments" (a teacher: own classes).
+        Route::middleware(['auth', 'role:teacher,assistant,instructor', 'permission:payments'])->scopeBindings()->group(function () {
+            Route::post('classes/{offering}/items', [Manage\OfferingItemController::class, 'store'])->name('classes.items.store');
+            Route::put('classes/{offering}/items/{item}', [Manage\OfferingItemController::class, 'update'])->name('classes.items.update');
+            Route::delete('classes/{offering}/items/{item}', [Manage\OfferingItemController::class, 'destroy'])->name('classes.items.destroy');
         });
 
         Route::middleware(['auth', 'role:teacher,assistant,instructor', 'permission:students'])->group(function () {

@@ -114,4 +114,8 @@
         @endif
     </div>
     @endif
+
+    @if (auth()->user()->hasPermission('payments'))
+        @include('manage.classes._extras')
+    @endif
 </x-layouts.manage>

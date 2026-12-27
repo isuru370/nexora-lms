@@ -25,13 +25,14 @@
                 <x-ui.avatar :src="$p->student->user->photoUrl()" :initials="$p->student->user->initials()" />
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-medium text-slate-900">{{ $p->student->user->name }} <span class="font-normal text-slate-500">· {{ $p->student->student_code }}</span></p>
-                    <p class="truncate text-xs text-slate-500">{{ $line->offering?->title }} · {{ $line->monthsLabel() }} · {{ $p->method === 'cash' ? __('Cash') : __('Slip') }} · {{ $p->created_at->timezone(config('nexora.display_timezone'))->format('d M Y') }}</p>
+                    <p class="truncate text-xs text-slate-500">{{ $line->title() }} · {{ $p->method === 'cash' ? __('Cash') : __('Slip') }} · {{ $p->created_at->timezone(config('nexora.display_timezone'))->format('d M Y') }}</p>
                     @if ($p->status === 'rejected' && $p->reject_reason)
                         <p class="mt-0.5 truncate text-xs text-red-700">{{ $p->reject_reason }}</p>
                     @endif
                 </div>
                 <span class="text-sm font-semibold tabular-nums text-slate-900">{{ $line->amountLabel() }}</span>
-                @if ($p->isApproved()) <x-ui.badge color="green">{{ $p->receipt_no }}</x-ui.badge>
+                @if ($p->status === 'void') <x-ui.badge color="red">{{ $p->receipt_no }} · {{ __('VOID') }}</x-ui.badge>
+                @elseif ($p->isApproved()) <x-ui.badge color="green">{{ $p->receipt_no }}</x-ui.badge>
                 @elseif ($p->status === 'rejected') <x-ui.badge color="red">{{ __('Rejected') }}</x-ui.badge>
                 @else <x-ui.badge color="amber">{{ __('Waiting') }}</x-ui.badge> @endif
             </div>

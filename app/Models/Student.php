@@ -12,11 +12,22 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'teacher_id', 'user_id', 'student_code', 'school', 'grade', 'district', 'guardian_phone',
-    'date_of_birth', 'nic', 'address', 'whatsapp', 'guardian_name', 'guardian_relation',
+    'date_of_birth', 'nic', 'address', 'whatsapp', 'guardian_name', 'guardian_relation', 'admission', 'admission_note',
 ])]
 class Student extends Model
 {
     use BelongsToTeacher, SoftDeletes;
+
+    public const ADMISSION_DUE = 'due';
+
+    public const ADMISSION_PAID = 'paid';
+
+    public const ADMISSION_WAIVED = 'waived';
+
+    public function owesAdmission(): bool
+    {
+        return $this->admission === self::ADMISSION_DUE;
+    }
 
     /** Fields the "Complete your profile" card counts (the photo is on the user). */
     public const PROFILE_FIELDS = ['date_of_birth', 'address', 'district', 'school', 'grade', 'guardian_name', 'guardian_phone'];

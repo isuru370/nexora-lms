@@ -6,6 +6,8 @@ use App\Enums\EnrolmentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Enrolment;
 use App\Models\Offering;
+use App\Models\PaymentLine;
+use App\Models\Receipt;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\Auth\PasswordLinks;
@@ -16,6 +18,7 @@ use App\Support\AuditLogger;
 use App\Support\Month;
 use App\Support\Phone;
 use App\Support\StudentProfile;
+use App\Tenancy\CurrentTeacher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -109,9 +112,12 @@ class StudentController extends Controller
             'canMoney' => $canMoney = ! $user->isInstructor() && $user->hasPermission('payments'),
             // Read only list of this class's payments (Settings → Teachers).
             'seesPayments' => $canMoney || $user->seesClassPayments(),
-            'payable' => $canMoney
-                ? $enrolments->mapWithKeys(fn (Enrolment $e) => [$e->id => $e->offering->isClass() && ! $e->isFree() && $e->status === EnrolmentStatus::Active ? $payments->payableMonths($e) : []])
-                : collect(),
+            'admissionState' => $canMoney ? $payments->admissionState($student) : 'none',
+            'asksAdmission' => $canMoney && app(CurrentTeacher::class)->require()->asksAdmission(),
+            'admissionReceipt' => $canMoney && $student->admission === Student::ADMISSION_PAID
+                ? Receipt::query()->valid()->where('student_id', $student->id)
+                    ->whereHas('payment.lines', fn ($q) => $q->where('kind', PaymentLine::ADMISSION))->latest('id')->first()
+                : null,
             'isOwner' => $user->isOwner(),
             'resetLink' => session('reset_link'),
         ]);

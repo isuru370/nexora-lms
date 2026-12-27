@@ -99,7 +99,7 @@ class OfferingController extends Controller
         $now = CarbonImmutable::now();
 
         return view('manage.classes.show', [
-            'offering' => $offering,
+            'offering' => $offering->load('items'),
             'tab' => $tab,
             'past' => $past,
             'sessions' => $tab === 'schedule' ? $offering->liveSessions()

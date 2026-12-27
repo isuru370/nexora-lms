@@ -44,6 +44,8 @@
                         <th class="px-2 py-1.5">{{ __('Grade / school') }}</th>
                         @if ($seePhones) <th class="px-2 py-1.5">{{ __('Mobile') }}</th> @endif
                         @if ($seeMoney) <th class="px-2 py-1.5 text-right">{{ __('Fee') }}</th><th class="px-2 py-1.5">{{ __('Payment') }}</th> @endif
+                        @if ($showAdmission) <th class="px-2 py-1.5">{{ __('Admission') }}</th> @endif
+                        @if ($item) <th class="px-2 py-1.5">{{ $item->name }}</th> @endif
                         @if ($offering->isLive()) <th class="px-2 py-1.5 text-center">{{ __('Live') }} /{{ $live }}</th> @endif
                         <th class="px-2 py-1.5 text-center">{{ __('Watched') }} /{{ $lessons }}</th>
                     </tr>
@@ -60,6 +62,8 @@
                                 <td class="px-2 py-1.5 text-right whitespace-nowrap text-slate-700">{{ number_format((float) $r['fee']) }}</td>
                                 <td class="px-2 py-1.5 whitespace-nowrap text-slate-900">{{ ClassMonthReport::statusLabel($r['status']) }}@if ($r['receipt']) · {{ $r['receipt'] }}@endif</td>
                             @endif
+                            @if ($showAdmission) <td class="px-2 py-1.5">{{ ClassMonthReport::admissionLabel($r['admission']) }}</td> @endif
+                            @if ($item) <td class="px-2 py-1.5 whitespace-nowrap">{{ ['paid' => __('Paid'), 'waiting' => __('Checking slip'), 'unpaid' => __('Not paid')][$r['item']] }}@if ($r['item_receipt']) · {{ $r['item_receipt'] }}@endif</td> @endif
                             @if ($offering->isLive()) <td class="px-2 py-1.5 text-center">{{ $r['live'] }}</td> @endif
                             <td class="px-2 py-1.5 text-center">{{ $r['watched'] }}</td>
                         </tr>

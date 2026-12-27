@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 #[Fillable([
     'slug', 'kind', 'display_name', 'subject_line', 'photo_path', 'bio', 'logo_path', 'brand_color', 'sidebar_color',
-    'phone', 'whatsapp', 'status', 'trial_ends_on', 'features', 'custom_domain', 'zoom_mode', 'bank_accounts', 'payment_note', 'teacher_settings',
+    'phone', 'whatsapp', 'status', 'trial_ends_on', 'features', 'custom_domain', 'zoom_mode', 'bank_accounts', 'payment_note', 'teacher_settings', 'admission_on', 'admission_fee', 'admission_note',
 ])]
 #[Hidden(['zoom_account_id', 'zoom_client_id', 'zoom_client_secret', 'zoom_webhook_secret'])]
 class Teacher extends Model
@@ -53,6 +53,8 @@ class Teacher extends Model
             'paid_until' => 'date',
             'bank_accounts' => 'array',
             'teacher_settings' => 'array',
+            'admission_on' => 'boolean',
+            'admission_fee' => 'decimal:2',
             'grace_ends_on' => 'date',
             'discount_until' => 'date',
             'price_override' => 'decimal:2',
@@ -109,6 +111,14 @@ class Teacher extends Model
      * Rules the institute sets for its teachers (Settings → Teachers).
      */
     public const TEACHER_SETTINGS = ['see_payments'];
+
+    /**
+     * Students who join now pay an admission fee once.
+     */
+    public function asksAdmission(): bool
+    {
+        return $this->admission_on && (float) $this->admission_fee > 0;
+    }
 
     public function teacherSetting(string $key): bool
     {

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Manage;
 
 use App\Http\Controllers\Controller;
-use App\Models\Enrolment;
 use App\Models\Offering;
 use App\Models\Payment;
 use App\Models\User;
@@ -32,7 +31,7 @@ class PaymentController extends Controller
         $list = Payment::query()
             ->when($classId && $classes->contains('id', $classId), fn ($q) => $q->forClasses([$classId]))
             ->where('status', $status)
-            ->with(['student.user', 'lines.offering'])
+            ->with(['student.user', 'lines.offering', 'receipt'])
             ->when($status === Payment::PENDING, fn ($q) => $q->oldest('id'), fn ($q) => $q->latest('reviewed_at'))
             ->paginate(20)->withQueryString();
 
@@ -47,7 +46,7 @@ class PaymentController extends Controller
 
     public function show(Payment $payment): View
     {
-        return view('manage.payments.show', ['payment' => $payment->load(['student.user', 'lines.offering', 'lines.enrolment.feeOption', 'lines.enrolment.offering', 'reviewer'])]);
+        return view('manage.payments.show', ['payment' => $payment->load(['student.user', 'lines.offering', 'lines.enrolment.feeOption', 'lines.enrolment.offering', 'reviewer', 'receipt.voider'])]);
     }
 
     public function slip(Payment $payment): BinaryFileResponse
@@ -73,24 +72,11 @@ class PaymentController extends Controller
         return redirect()->route('manage.payments.index')->with('status', __('Rejected. The student sees why and can send a new slip.'));
     }
 
-    public function cash(Request $request, Enrolment $enrolment): RedirectResponse
-    {
-        $data = $request->validate([
-            'months' => ['required', 'array', 'min:1', 'max:'.Payment::MAX_MONTHS],
-            'months.*' => ['string', 'regex:/^\d{4}-\d{2}$/'],
-            'amount' => ['required', 'numeric', 'min:0', 'max:10000000'],
-        ]);
-
-        $payment = $this->payments->recordCash($enrolment->load('student'), $data['months'], (float) $data['amount'], $this->user());
-
-        return redirect()->route('manage.payments.receipt', $payment)->with('status', __('Cash saved. Here is the receipt.'));
-    }
-
     public function receipt(Payment $payment): View
     {
-        abort_unless($payment->isApproved(), 404);
+        abort_unless($payment->receipt_no !== null, 404);
 
-        return view('payments.receipt', ['payment' => $payment->load(['student.user', 'lines.offering', 'reviewer']), 'back' => route('manage.payments.show', $payment)]);
+        return view('payments.receipt', ['payment' => $payment->load(['student.user', 'lines.offering', 'reviewer', 'receipt']), 'back' => route('manage.payments.show', $payment)]);
     }
 
     private function user(): User
