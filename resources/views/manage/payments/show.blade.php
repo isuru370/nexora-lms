@@ -1,11 +1,14 @@
 @php
     $student = $payment->student;
-    $expected = $payment->lines->sum(fn ($l) => ($l->enrolment?->feeAmount() ?? 0) * count($l->months));
+    $expected = (float) $payment->lines->sum('amount');
+    $receipt = $payment->receipt;
 @endphp
-<x-layouts.manage :title="$student->user->name" :subtitle="trans_choice(':count class|:count classes', $payment->lines->count()).' · '.$payment->amountLabel()">
+<x-layouts.manage :title="$payment->payerName()" :subtitle="($receipt ? $receipt->receipt_no.' · ' : '').$payment->amountLabel()">
     <x-slot:actions>
-        <x-ui.button :href="route('manage.students.show', $student)" variant="secondary" size="sm" icon="users">{{ __('Student') }}</x-ui.button>
-        @if ($payment->isApproved())
+        @if ($student)
+            <x-ui.button :href="route('manage.students.show', $student)" variant="secondary" size="sm" icon="users">{{ __('Student') }}</x-ui.button>
+        @endif
+        @if ($receipt)
             <x-ui.button :href="route('manage.payments.receipt', $payment)" size="sm" icon="receipt">{{ __('Receipt') }}</x-ui.button>
         @endif
     </x-slot:actions>
@@ -25,19 +28,25 @@
                     </a>
                 @endif
             @else
-                <p class="p-6 text-sm text-slate-600">{{ __('Taken in cash by :name.', ['name' => $payment->reviewer?->name]) }}</p>
+                <p class="p-6 text-sm text-slate-600">{{ __('Taken at the office (:how) by :name.', ['how' => \App\Http\Controllers\Manage\ReceiptController::methodLabel($payment->method), 'name' => $payment->reviewer?->name]) }}
+                    @if ($payment->note) <span class="mt-2 block text-slate-500">{{ $payment->note }}</span> @endif</p>
             @endif
         </x-ui.card>
 
         <div class="space-y-6">
             <x-ui.card>
                 <dl class="space-y-3 text-sm">
-                    <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Student') }}</dt><dd class="text-right font-medium text-slate-900">{{ $student->user->name }}<span class="block text-xs font-normal text-slate-500">{{ $student->student_code }}</span></dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ $student ? __('Student') : __('Paid by') }}</dt><dd class="text-right font-medium text-slate-900">{{ $payment->payerName() }}@if ($student)<span class="block text-xs font-normal text-slate-500">{{ $student->student_code }}</span>@endif</dd></div>
                 @foreach ($payment->lines as $line)
                     <div class="flex justify-between gap-4 rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-slate-200">
                         <div class="min-w-0">
-                            <p class="font-medium text-slate-900">{{ $line->offering?->title }}</p>
-                            <p class="text-xs text-slate-500">{{ $line->monthsLabel() }} · {{ \App\Support\Money::lkr($line->enrolment?->feeAmount() ?? 0) }} / {{ __('month') }}@if ($line->enrolment?->feeOption) · {{ $line->enrolment->feeOption->name }}@endif</p>
+                            @if ($line->kind === 'class_fee')
+                                <p class="font-medium text-slate-900">{{ $line->offering?->title }}</p>
+                                <p class="text-xs text-slate-500">{{ $line->monthsLabel() }} · {{ \App\Support\Money::lkr($line->enrolment?->feeAmount() ?? 0) }} / {{ __('month') }}@if ($line->enrolment?->feeOption) · {{ $line->enrolment->feeOption->name }}@endif</p>
+                            @else
+                                <p class="font-medium text-slate-900">{{ $line->kind === 'item' ? $line->label : $line->title() }}</p>
+                                <p class="text-xs text-slate-500">{{ ['admission' => __('Admission fee, once'), 'item' => $line->offering?->title, 'income' => __('Other income')][$line->kind] ?? '' }}</p>
+                            @endif
                         </div>
                         <span class="shrink-0 font-medium tabular-nums text-slate-900">{{ $line->amountLabel() }}</span>
                     </div>
@@ -57,7 +66,26 @@
                 @if ($payment->status === 'rejected')
                     <p class="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800 ring-1 ring-red-200">{{ __('Rejected:') }} {{ $payment->reject_reason }}</p>
                 @endif
+                @if ($receipt?->isVoid())
+                    <p class="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800 ring-1 ring-red-200">
+                        <span class="font-semibold">{{ __('VOID') }}</span> · {{ $receipt->void_reason }}
+                        <span class="block text-xs">{{ $receipt->voider?->name }} · {{ $receipt->voided_at->timezone(config('nexora.display_timezone'))->format('d M Y, g:i A') }}</span>
+                    </p>
+                @endif
             </x-ui.card>
+
+            @if ($receipt && ! $receipt->isVoid())
+                <x-ui.card :title="__('Void this receipt')">
+                    <form method="POST" action="{{ route('manage.receipts.void', $receipt) }}" class="space-y-3"
+                          x-data x-on:submit="if (! window.confirm(@js(__('Void :no? Its months and extras become not paid again.', ['no' => $receipt->receipt_no])))) $event.preventDefault()">
+                        @csrf @method('PUT')
+                        <p class="text-sm text-slate-600">{{ __('For a mistake. The receipt is kept as VOID; its months, admission and extras become not paid again.') }}</p>
+                        <x-ui.input name="reason" :label="__('Why')" required maxlength="200" />
+                        @error('receipt') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                        <x-ui.button variant="danger" size="sm">{{ __('Void') }}</x-ui.button>
+                    </form>
+                </x-ui.card>
+            @endif
 
             @if ($payment->isPending())
                 <x-ui.card :title="__('Check it')">

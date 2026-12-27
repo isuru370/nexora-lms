@@ -114,10 +114,10 @@ class StudentPaymentsTest extends TestCase
 
         $p->refresh();
         $this->assertSame('approved', $p->status);
-        $this->assertSame('R-000001', $p->receipt_no);
+        $this->assertSame('REC-00001', $p->receipt_no);
         $this->assertSame(['2027-02', '2027-03'], $this->in(fn () => PaymentPeriod::query()->orderBy('month')->pluck('month')->all()));
 
-        $this->actingAs($this->amaya)->get($this->url("payments/{$p->id}/receipt"))->assertOk()->assertSee('R-000001')->assertSee('LKR 5,600');
+        $this->actingAs($this->amaya)->get($this->url("payments/{$p->id}/receipt"))->assertOk()->assertSee('REC-00001')->assertSee('LKR 5,600');
         $this->actingAs($this->owner)->put($this->url("manage/payments/{$p->id}/approve"))->assertSessionHasErrors('payment'); // once
     }
 
@@ -168,12 +168,13 @@ class StudentPaymentsTest extends TestCase
         $this->actingAs($this->ruwan)->get($this->url('manage/payments'))->assertForbidden();
         $this->actingAs($this->ruwan)->get($this->url("manage/payments/{$p->id}"))->assertForbidden();
         $this->actingAs($this->ruwan)->put($this->url("manage/payments/{$p->id}/approve"))->assertForbidden();
-        $this->actingAs($this->ruwan)->post($this->url("manage/enrolments/{$this->enrolment->id}/cash"), ['months' => ['2027-03'], 'amount' => 1500])->assertForbidden();
+        $sid0 = $this->in(fn () => $this->amaya->student()->first()->id);
+        $this->actingAs($this->ruwan)->post($this->url("manage/students/{$sid0}/take-payment"), ['lines' => [$this->enrolment->id => ['2027-03']], 'method' => 'cash'])->assertForbidden();
         $this->assertSame('pending', $p->fresh()->status);
 
         $sid = $this->in(fn () => $this->amaya->student()->first()->id);
         $this->actingAs($this->ruwan)->get($this->url("manage/students/{$sid}"))->assertOk()
-            ->assertSee('Special offer')->assertDontSee('Record a cash payment')->assertDontSee('manage/payments', false);
+            ->assertSee('Special offer')->assertDontSee('Take a payment')->assertDontSee('manage/payments', false);
 
         // An assistant with "payments" can.
         $kamal = User::create([
@@ -208,7 +209,7 @@ class StudentPaymentsTest extends TestCase
         $paid = $this->in(fn () => PaymentPeriod::query()->orderBy('enrolment_id')->orderBy('month')->get(['enrolment_id', 'month'])->map(fn ($r) => $r->enrolment_id.':'.$r->month)->all());
         $this->assertSame([$this->enrolment->id.':2027-02', $second->id.':2027-02', $second->id.':2027-03'], $paid);
         $this->actingAs($this->amaya)->get($this->url("payments/{$p->id}/receipt"))->assertOk()
-            ->assertSee('R-000001')->assertSee('Physics')->assertSee('Chemistry')->assertSee('LKR 8,800');
+            ->assertSee('REC-00001')->assertSee('Physics')->assertSee('Chemistry')->assertSee('LKR 8,800');
 
         // Someone else's class cannot be put on a slip.
         $nethmi = $this->makeStudent($this->site, '+94714445555', 'Nethmi');
@@ -241,7 +242,7 @@ class StudentPaymentsTest extends TestCase
             ->assertSee('Amaya')->assertSee('Chemistry')->assertSee('LKR 2,800')->assertSee('Waiting')
             ->assertDontSee('Physics')->assertDontSee('LKR 5,800')->assertDontSee('/slip', false);
         $this->actingAs($this->ruwan)->get($this->url("manage/students/{$sid}"))->assertOk()
-            ->assertSee('February 2027 · LKR 2,800 · Slip')->assertDontSee('manage/payments/', false)->assertDontSee('Record a cash payment');
+            ->assertSee('February 2027 · LKR 2,800 · Slip')->assertDontSee('manage/payments/', false)->assertDontSee('Take a payment');
 
         // Still no actions.
         $this->actingAs($this->ruwan)->get($this->url("manage/payments/{$p->id}/slip"))->assertForbidden();
@@ -250,13 +251,13 @@ class StudentPaymentsTest extends TestCase
 
         // Approved and rejected show too.
         $this->actingAs($this->owner)->put($this->url("manage/payments/{$p->id}/approve"));
-        $this->actingAs($this->ruwan)->get($this->url('manage/class-payments?status=approved'))->assertSee('R-000001');
-        $this->actingAs($this->ruwan)->get($this->url("manage/students/{$sid}"))->assertSee('R-000001');
+        $this->actingAs($this->ruwan)->get($this->url('manage/class-payments?status=approved'))->assertSee('REC-00001');
+        $this->actingAs($this->ruwan)->get($this->url("manage/students/{$sid}"))->assertSee('REC-00001');
 
         // Off again: gone.
         $this->actingAs($this->owner)->put($this->url('manage/settings/teachers'), ['see_payments' => '0']);
         $this->actingAs($this->ruwan)->get($this->url('manage/class-payments'))->assertForbidden();
-        $this->actingAs($this->ruwan)->get($this->url("manage/students/{$sid}"))->assertDontSee('R-000001');
+        $this->actingAs($this->ruwan)->get($this->url("manage/students/{$sid}"))->assertDontSee('REC-00001');
     }
 
     public function test_the_teachers_settings_tab_is_for_institutes_only(): void
@@ -268,10 +269,11 @@ class StudentPaymentsTest extends TestCase
 
     public function test_cash_is_approved_at_once_and_fee_is_chosen_when_adding_to_a_class(): void
     {
-        $this->actingAs($this->owner)->post($this->url("manage/enrolments/{$this->enrolment->id}/cash"), ['months' => ['2027-02'], 'amount' => 2800])
+        $sid0 = $this->in(fn () => $this->amaya->student()->first()->id);
+        $this->actingAs($this->owner)->post($this->url("manage/students/{$sid0}/take-payment"), ['lines' => [$this->enrolment->id => ['2027-02']], 'method' => 'cash'])
             ->assertRedirect();
         $p = $this->payment();
-        $this->assertSame(['cash', 'approved', 'R-000001'], [$p->method, $p->status, $p->receipt_no]);
+        $this->assertSame(['cash', 'approved', 'REC-00001'], [$p->method, $p->status, $p->receipt_no]);
         $this->assertTrue($this->in(fn () => PaymentPeriod::query()->where('month', '2027-02')->exists()));
 
         $card = $this->in(fn () => $this->chemistry->fees()->create(['name' => 'Free card', 'amount' => 0, 'sort' => 1]));

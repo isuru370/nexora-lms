@@ -22,11 +22,14 @@
 @endphp
 
 <x-layouts.manage :title="$user->name" :subtitle="$student->student_code">
-    @if (auth()->user()->hasPermission('announcements'))
-        <x-slot:actions>
+    <x-slot:actions>
+        @if (auth()->user()->hasPermission('announcements'))
             <x-ui.button :href="route('manage.announcements.create', ['student' => $student->id])" variant="secondary" size="sm" icon="megaphone">{{ __('Send a message') }}</x-ui.button>
-        </x-slot:actions>
-    @endif
+        @endif
+        @if ($canMoney)
+            <x-ui.button :href="route('manage.payments.office', $student)" size="sm" icon="receipt">{{ __('Take a payment') }}</x-ui.button>
+        @endif
+    </x-slot:actions>
     <div class="grid gap-6 lg:grid-cols-[22rem_1fr]">
         {{-- Left: details --}}
         <div class="space-y-6">
@@ -78,6 +81,35 @@
                     <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Last login') }}</dt><dd class="text-right font-medium text-slate-900">{{ $user->last_login_at?->timezone(config('nexora.display_timezone'))->diffForHumans() ?? __('Never') }}</dd></div>
                 </dl>
             </x-ui.card>
+
+            @if ($canMoney && ($admissionState !== 'none' || $asksAdmission))
+                <x-ui.card :title="__('Admission fee')">
+                    <div class="flex items-center justify-between gap-3">
+                        @php $adm = ['paid' => ['green', __('Paid')], 'waived' => ['blue', __('Waived')], 'waiting' => ['amber', __('Slip waiting')], 'due' => ['red', __('Not paid')], 'none' => ['slate', __('Not asked')]][$admissionState]; @endphp
+                        <x-ui.badge :color="$adm[0]">{{ $adm[1] }}</x-ui.badge>
+                        @if ($admissionReceipt) <a href="{{ route('manage.payments.show', $admissionReceipt->payment_id) }}" class="text-xs font-medium text-accent-700 hover:underline">{{ $admissionReceipt->receipt_no }}</a> @endif
+                    </div>
+                    @if ($student->admission_note && $admissionState === 'waived') <p class="mt-2 text-xs text-slate-500">{{ $student->admission_note }}</p> @endif
+                    @if (in_array($admissionState, ['due', 'none', 'waived'], true))
+                        <div class="mt-4 space-y-3" x-data="{ waive: false }">
+                            <div class="flex flex-wrap gap-2">
+                                @if ($admissionState === 'due')
+                                    <x-ui.button :href="route('manage.payments.office', $student)" size="sm" variant="secondary">{{ __('Take it') }}</x-ui.button>
+                                    <x-ui.button type="button" size="sm" variant="ghost" x-on:click="waive = ! waive">{{ __('Waive') }}</x-ui.button>
+                                @else
+                                    <form method="POST" action="{{ route('manage.students.admission', $student) }}">@csrf @method('PUT')<input type="hidden" name="action" value="due">
+                                        <x-ui.button size="sm" variant="secondary">{{ __('Ask for it') }}</x-ui.button></form>
+                                @endif
+                            </div>
+                            <form x-show="waive" x-cloak method="POST" action="{{ route('manage.students.admission', $student) }}" class="space-y-2">
+                                @csrf @method('PUT') <input type="hidden" name="action" value="waive">
+                                <x-ui.input name="reason" :label="__('Why (e.g. scholarship)')" required maxlength="200" />
+                                <x-ui.button size="sm">{{ __('Waive the admission fee') }}</x-ui.button>
+                            </form>
+                        </div>
+                    @endif
+                </x-ui.card>
+            @endif
 
             @if ($canEdit)
                 <x-ui.card :title="__('Edit details')" x-data="{ open: false }">
@@ -194,38 +226,14 @@
                         </form>
                     @endif
 
-                    @if ($canMoney && ($open = $payable[$enrolment->id] ?? []) !== [])
-                        <form method="POST" action="{{ route('manage.payments.cash', $enrolment) }}" class="border-t border-slate-100 px-5 py-4 sm:px-6"
-                              x-data="{ open: false, picked: [], fee: {{ $enrolment->feeAmount() }} }">
-                            @csrf
-                            <x-ui.button type="button" variant="secondary" size="sm" icon="receipt" x-show="! open" x-on:click="open = true">{{ __('Record a cash payment') }}</x-ui.button>
-                            <div x-show="open" x-cloak class="space-y-3">
-                                <p class="text-sm font-medium text-slate-700">{{ __('Cash for (up to :max months)', ['max' => \App\Models\Payment::MAX_MONTHS]) }}</p>
-                                <div class="flex flex-wrap gap-2">
-                                    @foreach ($open as $m)
-                                        <label class="cursor-pointer select-none">
-                                            <input type="checkbox" name="months[]" value="{{ $m }}" class="peer sr-only" x-model="picked" x-bind:disabled="! picked.includes('{{ $m }}') && picked.length >= {{ \App\Models\Payment::MAX_MONTHS }}">
-                                            <span class="block rounded-xl px-3 py-1.5 text-sm ring-1 ring-slate-200 transition peer-checked:bg-accent-600 peer-checked:text-white peer-checked:ring-accent-600 peer-disabled:opacity-40">{{ Month::label($m) }}</span>
-                                        </label>
-                                    @endforeach
-                                </div>
-                                <x-ui.input name="amount" type="number" min="0" step="1" :label="__('Amount taken (LKR)')" class="max-w-xs" x-bind:value="picked.length * fee" required />
-                                <div class="flex gap-2">
-                                    <x-ui.button icon="check">{{ __('Save and make a receipt') }}</x-ui.button>
-                                    <x-ui.button type="button" variant="ghost" x-on:click="open = false">{{ __('Cancel') }}</x-ui.button>
-                                </div>
-                            </div>
-                        </form>
-                    @endif
-
                     @if ($seesPayments && $enrolment->paymentLines->isNotEmpty())
                         <div class="border-t border-slate-100 px-5 py-3 sm:px-6">
                             <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Payments') }}</p>
                             @foreach ($enrolment->paymentLines as $line)
                                 @php $p = $line->payment; @endphp
                                 <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                                    <span class="min-w-0 flex-1 text-slate-700">{{ $line->monthsLabel() }} · {{ $line->amountLabel() }} · {{ $p->method === 'cash' ? __('Cash') : __('Slip') }}</span>
-                                    <x-ui.badge :color="match ($p->status) { 'approved' => 'green', 'rejected' => 'red', default => 'amber' }">{{ match ($p->status) { 'approved' => __('Paid'), 'rejected' => __('Rejected'), default => __('Waiting') } }}</x-ui.badge>
+                                    <span class="min-w-0 flex-1 text-slate-700">{{ $line->monthsLabel() }} · {{ $line->amountLabel() }} · {{ $p->method === 'slip' ? __('Slip') : __('Office') }}</span>
+                                    <x-ui.badge :color="match ($p->status) { 'approved' => 'green', 'rejected', 'void' => 'red', default => 'amber' }">{{ match ($p->status) { 'approved' => __('Paid'), 'rejected' => __('Rejected'), 'void' => __('VOID'), default => __('Waiting') } }}</x-ui.badge>
                                     @if ($canMoney)
                                         <a href="{{ route('manage.payments.show', $p) }}" class="text-xs font-medium text-accent-700 hover:underline">{{ $p->isApproved() ? $p->receipt_no : __('Open') }}</a>
                                     @elseif ($p->isApproved())

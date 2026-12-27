@@ -2,20 +2,28 @@
     $accounts = $site->bank_accounts ?? [];
     $max = \App\Models\Payment::MAX_MONTHS;
     $fees = $classes->mapWithKeys(fn ($row) => [$row['enrolment']->id => $row['fee']]);
+    $itemPrices = $classes->flatMap(fn ($row) => $row['items'])->mapWithKeys(fn ($i) => [$i->id => (float) $i->amount]);
     $picked = collect($picked)->map(fn ($months) => array_values((array) $months))->all();
 @endphp
 <x-layouts.student :title="__('Pay class fees')">
     <form method="POST" action="{{ route('student.pay.store') }}" enctype="multipart/form-data" class="mx-auto max-w-2xl space-y-6"
           x-data="{
               picked: @js((object) $picked), fees: @js($fees), max: {{ $max }}, working: false, name: '',
+              items: @js($pickedItems), prices: @js((object) $itemPrices->all()), admission: {{ (float) ($admission ?? 0) }},
+              hasItem(id) { return this.items.includes(id) },
+              toggleItem(id) { this.items = this.hasItem(id) ? this.items.filter(x => x !== id) : [...this.items, id] },
               has(id, m) { return (this.picked[id] || []).includes(m) },
               toggle(id, m) {
                   const list = this.picked[id] || [];
                   this.picked[id] = list.includes(m) ? list.filter(x => x !== m) : (list.length < this.max ? [...list, m] : list);
               },
               full(id, m) { return ! this.has(id, m) && (this.picked[id] || []).length >= this.max },
-              total() { return Object.entries(this.picked).reduce((sum, [id, list]) => sum + list.length * (this.fees[id] || 0), 0) },
-              count() { return Object.values(this.picked).reduce((n, list) => n + list.length, 0) },
+              total() {
+                  return this.admission
+                      + Object.entries(this.picked).reduce((sum, [id, list]) => sum + list.length * (this.fees[id] || 0), 0)
+                      + this.items.reduce((sum, id) => sum + (this.prices[id] || 0), 0);
+              },
+              count() { return (this.admission ? 1 : 0) + this.items.length + Object.values(this.picked).reduce((n, list) => n + list.length, 0) },
               async pick(input) {
                   this.working = true;
                   const file = await window.shrinkInput(input);
@@ -32,18 +40,29 @@
         </div>
 
         {{-- 1. Classes and months --}}
-        <x-ui.card :title="__('1. Which classes and months?')" :description="__('Up to :max months for each class.', ['max' => $max])" :padding="false">
+        <x-ui.card :title="__('1. What are you paying for?')" :description="__('Up to :max months for each class.', ['max' => $max])" :padding="false">
+            @if ($admission)
+                <div class="flex items-center justify-between gap-3 border-b border-slate-100 bg-accent-50/50 px-5 py-4 sm:px-6">
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-slate-900">{{ __('Admission fee') }}</p>
+                        <p class="text-xs text-slate-500">{{ $site->admission_note ?: __('Once only, when you join.') }}</p>
+                    </div>
+                    <span class="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-accent-600 px-3 py-1.5 text-sm font-semibold text-white"><x-ui.icon name="check" class="size-4" />{{ \App\Support\Money::lkr($admission) }}</span>
+                </div>
+            @endif
             @foreach ($classes as $row)
                 @php $e = $row['enrolment']; @endphp
                 <div class="border-b border-slate-100 px-5 py-4 last:border-0 sm:px-6">
                     <div class="flex items-center justify-between gap-3">
                         <p class="min-w-0 truncate text-sm font-semibold text-slate-900">{{ $e->offering->title }}</p>
-                        <span class="shrink-0 text-xs text-slate-500">
-                            {{ \App\Support\Money::lkr($row['fee']) }} / {{ __('month') }}
-                            @if ($e->feeOption) · {{ $e->feeOption->name }} @endif
-                        </span>
+                        @if ($row['months'] !== [])
+                            <span class="shrink-0 text-xs text-slate-500">
+                                {{ \App\Support\Money::lkr($row['fee']) }} / {{ __('month') }}
+                                @if ($e->feeOption) · {{ $e->feeOption->name }} @endif
+                            </span>
+                        @endif
                     </div>
-                    <div class="mt-3 flex flex-wrap gap-2">
+                    <div @class(['flex flex-wrap gap-2', 'mt-3' => $row['months'] !== []])>
                         @foreach ($row['months'] as $m)
                             <button type="button" x-on:click="toggle({{ $e->id }}, '{{ $m }}')" x-bind:disabled="full({{ $e->id }}, '{{ $m }}')"
                                 class="rounded-xl px-3.5 py-2 text-sm font-medium ring-1 transition disabled:cursor-not-allowed disabled:opacity-40"
@@ -54,6 +73,24 @@
                             <template x-if="has({{ $e->id }}, '{{ $m }}')"><input type="hidden" name="lines[{{ $e->id }}][]" value="{{ $m }}"></template>
                         @endforeach
                     </div>
+                    @if ($row['items']->isNotEmpty())
+                        <div @class(['space-y-2', 'mt-3' => $row['months'] !== []])>
+                            @foreach ($row['items'] as $item)
+                                <button type="button" x-on:click="toggleItem({{ $item->id }})" x-bind:aria-pressed="hasItem({{ $item->id }})"
+                                    class="flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm ring-1 transition"
+                                    x-bind:class="hasItem({{ $item->id }}) ? 'bg-accent-50 ring-2 ring-accent-500' : 'bg-white ring-slate-200 hover:bg-slate-50'">
+                                    <span class="flex min-w-0 items-center gap-2.5">
+                                        <span class="grid size-5 shrink-0 place-items-center rounded-md ring-1" x-bind:class="hasItem({{ $item->id }}) ? 'bg-accent-600 text-white ring-accent-600' : 'ring-slate-300'">
+                                            <x-ui.icon name="check" class="size-3.5" x-show="hasItem({{ $item->id }})" />
+                                        </span>
+                                        <span class="truncate font-medium text-slate-800">{{ $item->name }}</span>
+                                    </span>
+                                    <span class="shrink-0 text-slate-600">{{ $item->amountLabel() }}</span>
+                                </button>
+                                <template x-if="hasItem({{ $item->id }})"><input type="hidden" name="items[]" value="{{ $item->id }}"></template>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
             @endforeach
             <div class="flex items-center justify-between gap-3 rounded-b-2xl bg-slate-50 px-5 py-4 sm:px-6">
@@ -63,6 +100,7 @@
         </x-ui.card>
         @error('months') <p class="-mt-4 text-sm text-red-600">{{ $message }}</p> @enderror
         @error('lines') <p class="-mt-4 text-sm text-red-600">{{ $message }}</p> @enderror
+        @error('items') <p class="-mt-4 text-sm text-red-600">{{ $message }}</p> @enderror
 
         {{-- 2. Bank --}}
         <x-ui.card :title="__('2. Pay the total into this account')">

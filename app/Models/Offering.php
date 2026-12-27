@@ -84,6 +84,16 @@ class Offering extends Model
     }
 
     /**
+     * Extras paid once per student: seminars, tutes, papers.
+     *
+     * @return HasMany<OfferingItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(OfferingItem::class)->orderBy('sort')->orderBy('id');
+    }
+
+    /**
      * @return HasMany<LiveSeries, $this>
      */
     public function liveSeries(): HasMany

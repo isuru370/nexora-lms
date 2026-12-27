@@ -8,6 +8,7 @@ use App\Models\Lesson;
 use App\Models\LessonView;
 use App\Models\LiveAttendance;
 use App\Models\Offering;
+use App\Models\OfferingItem;
 use App\Models\Payment;
 use App\Models\PaymentLine;
 use App\Models\User;
@@ -66,7 +67,7 @@ class ClassMonthReport
     /**
      * @return array{rows: Collection<int, array<string, mixed>>, summary: array<string, mixed>, live: int, lessons: int}
      */
-    public function build(Offering $offering, string $month, User $user): array
+    public function build(Offering $offering, string $month, User $user, ?OfferingItem $item = null): array
     {
         $tz = config('nexora.display_timezone');
         $start = CarbonImmutable::createFromFormat('!Y-m', $month, $tz)->startOfMonth();
@@ -102,11 +103,18 @@ class ClassMonthReport
 
         // Payments for this month: waiting slips, and receipts / amounts of paid ones.
         $lines = $seeMoney && $offering->isClass()
-            ? PaymentLine::query()->where('offering_id', $offering->id)->whereIn('enrolment_id', $enrolments->pluck('id'))
+            ? PaymentLine::query()->where('kind', PaymentLine::CLASS_FEE)->where('offering_id', $offering->id)->whereIn('enrolment_id', $enrolments->pluck('id'))
                 ->whereJsonContains('months', $month)->with('payment:id,status,receipt_no,method')->get()
             : collect();
 
-        $rows = $enrolments->map(function (Enrolment $e) use ($month, $seePhones, $seeMoney, $offering, $joined, $watched, $lines) {
+        // One extra (seminar, tute): who paid it.
+        $itemLines = $seeMoney && $item
+            ? PaymentLine::query()->where('offering_item_id', $item->id)->with('payment:id,status,receipt_no,student_id')->get()
+                ->filter(fn ($l) => in_array($l->payment?->status, [Payment::APPROVED, Payment::PENDING], true))
+                ->keyBy(fn ($l) => $l->payment->student_id)
+            : collect();
+
+        $rows = $enrolments->map(function (Enrolment $e) use ($month, $seePhones, $seeMoney, $offering, $joined, $watched, $lines, $item, $itemLines) {
             $user = $e->student?->user;
             $status = null;
             $receipt = null;
@@ -143,10 +151,15 @@ class ClassMonthReport
                 'live' => (int) ($joined[$e->student_id] ?? 0),
                 'watched' => (int) ($watched[$e->student_id] ?? 0),
                 'joined_on' => $e->enrolled_at,
+                'admission' => $seeMoney ? $e->student?->admission : null,
+                'item' => $item ? match ($itemLines->get($e->student_id)?->payment?->status) {
+                    Payment::APPROVED => 'paid', Payment::PENDING => 'waiting', default => 'unpaid',
+                } : null,
+                'item_receipt' => $item ? $itemLines->get($e->student_id)?->payment?->receipt_no : null,
             ];
         });
 
-        $groups = $rows->countBy('group');
+        $groups = $item ? $rows->countBy('item') : $rows->countBy('group');
 
         return [
             'rows' => $rows,
@@ -156,12 +169,19 @@ class ClassMonthReport
                 'free' => $groups['free'] ?? 0,
                 'waiting' => $groups['waiting'] ?? 0,
                 'unpaid' => $groups['unpaid'] ?? 0,
-                'collected' => $seeMoney ? $rows->sum('paid') : null,
-                'expected' => $seeMoney ? $rows->where('group', '!=', 'free')->sum('fee') : null,
+                'collected' => $seeMoney ? ($item ? ($groups['paid'] ?? 0) * (float) $item->amount : $rows->sum('paid')) : null,
+                'expected' => $seeMoney ? ($item ? $rows->count() * (float) $item->amount : $rows->where('group', '!=', 'free')->sum('fee')) : null,
             ],
             'live' => $sessions->count(),
             'lessons' => $lessonIds->count(),
         ];
+    }
+
+    public static function admissionLabel(?string $state): string
+    {
+        return match ($state) {
+            'paid' => __('Paid'), 'waived' => __('Waived'), 'due' => __('Not paid'), default => '—',
+        };
     }
 
     public static function statusLabel(?string $status): string

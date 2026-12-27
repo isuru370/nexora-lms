@@ -71,25 +71,47 @@ class OfferingController extends Controller
      */
     private function payBox(?Enrolment $enrolment, Offering $offering): ?array
     {
-        if (! $enrolment || $enrolment->status !== EnrolmentStatus::Active || ! $offering->isClass() || $enrolment->isFree()) {
+        if (! $enrolment || $enrolment->status !== EnrolmentStatus::Active) {
             return null;
         }
 
-        $current = Month::current();
-        $window = [Month::previous($current), $current, Month::next($current)];
-        $periods = $enrolment->periods()->whereIn('month', $window)->pluck('source', 'month');
-        $lines = $enrolment->paymentLines()->with('payment')->latest('id')->limit(5)->get();
-        $waiting = $lines->filter(fn ($l) => $l->payment->status === Payment::PENDING)->pluck('months')->flatten()->all();
+        $payments = app(Payments::class);
+        $student = $enrolment->student()->first();
+        $taken = $payments->takenItems($student);
+        $items = $offering->items()->payableOnline()->get()->merge(
+            $offering->items()->whereIn('id', [...$taken['paid'], ...$taken['waiting']])->get()
+        )->unique('id')->sortBy('sort')->values()->map(fn ($item) => [
+            'item' => $item,
+            'state' => in_array($item->id, $taken['paid'], true) ? 'paid' : (in_array($item->id, $taken['waiting'], true) ? 'waiting' : 'due'),
+        ]);
 
-        return [
-            'months' => collect($window)->mapWithKeys(fn (string $m) => [$m => match (true) {
+        $monthly = $offering->isClass() && ! $enrolment->isFree();
+        if (! $monthly && $items->isEmpty()) {
+            return null;
+        }
+
+        $months = collect();
+        $lines = collect();
+        if ($monthly) {
+            $current = Month::current();
+            $window = [Month::previous($current), $current, Month::next($current)];
+            $periods = $enrolment->periods()->whereIn('month', $window)->pluck('source', 'month');
+            $lines = $enrolment->paymentLines()->with('payment')->latest('id')->limit(5)->get();
+            $waiting = $lines->filter(fn ($l) => $l->payment->status === Payment::PENDING)->pluck('months')->flatten()->all();
+            $months = collect($window)->mapWithKeys(fn (string $m) => [$m => match (true) {
                 $periods->get($m) === PaymentPeriod::SOURCE_FREE => 'free',
                 $periods->has($m) => 'paid',
                 in_array($m, $waiting, true) => 'waiting',
                 default => 'due',
-            }]),
+            }]);
+        }
+
+        return [
+            'monthly' => $monthly,
+            'months' => $months,
             'lines' => $lines,
-            'canPay' => app(Payments::class)->payableMonths($enrolment) !== [],
+            'items' => $items,
+            'canPay' => ($monthly && $payments->payableMonths($enrolment) !== []) || $items->contains('state', 'due'),
             'fee' => $enrolment->feeAmount(),
         ];
     }

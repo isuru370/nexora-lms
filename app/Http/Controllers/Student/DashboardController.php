@@ -11,6 +11,7 @@ use App\Models\Offering;
 use App\Models\User;
 use App\Services\Access\AccessService;
 use App\Services\Announcements\Announcements;
+use App\Services\Payments\Payments;
 use App\Support\CurrentStudent;
 use App\Tenancy\CurrentTeacher;
 use Illuminate\Http\Request;
@@ -35,6 +36,9 @@ class DashboardController extends Controller
             'site' => $site,
             'banners' => Banner::query()->showing()->ordered()->with('offering')->get(),
             // Pinned first, then the newest: up to 3.
+            // The admission fee, while it is not paid.
+            'admission' => $student && $site->asksAdmission() && in_array($state = app(Payments::class)->admissionState($student), ['due', 'waiting'], true)
+                ? ['state' => $state, 'fee' => (float) $site->admission_fee] : null,
             'news' => $news = $student ? app(Announcements::class)->feed($student)->with('offering')->limit(3)->get() : collect(),
             'newsRead' => $student ? app(Announcements::class)->readIds($student, $news->pluck('id')) : [],
             // Institute teachers with a published class, for the teachers row.

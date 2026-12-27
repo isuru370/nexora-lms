@@ -34,6 +34,19 @@
         </a>
     @endif
 
+    @if ($admission)
+        <div @class(['mt-4 flex flex-wrap items-center gap-4 rounded-2xl p-4 ring-1', 'bg-amber-50 ring-amber-200' => $admission['state'] === 'waiting', 'bg-accent-50 ring-accent-200' => $admission['state'] === 'due'])>
+            <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-accent-700 ring-1 ring-accent-100"><x-ui.icon name="wallet" class="size-5" /></span>
+            <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-slate-900">{{ __('Admission fee · :fee', ['fee' => \App\Support\Money::lkr($admission['fee'])]) }}</p>
+                <p class="text-xs text-slate-600">{{ $admission['state'] === 'waiting' ? __('Your slip is being checked.') : ($site->admission_note ?: __('Once only. It is added to your first payment.')) }}</p>
+            </div>
+            @if ($admission['state'] === 'due')
+                <x-ui.button :href="route('student.pay')" size="sm" icon="wallet">{{ __('Pay') }}</x-ui.button>
+            @endif
+        </div>
+    @endif
+
     @if ($news->isNotEmpty())
         <section class="mt-6">
             <div class="flex items-center justify-between">

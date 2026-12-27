@@ -43,6 +43,8 @@ class RegisterStudent
                 'student_code' => $this->nextCode($teacher->slug),
                 'school' => $data['school'] ?? null,
                 'grade' => $data['grade'] ?? null,
+                // The site asks new students for an admission fee (once).
+                'admission' => $teacher->asksAdmission() ? Student::ADMISSION_DUE : null,
             ]);
 
             return $user;

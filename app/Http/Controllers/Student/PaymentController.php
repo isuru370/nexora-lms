@@ -26,28 +26,31 @@ class PaymentController extends Controller
         $student = CurrentStudent::get() ?? abort(403);
 
         return view('student.payments', [
-            'payments' => Payment::query()->where('student_id', $student->id)->with('lines.offering')->latest('id')->paginate(20),
-            'canPay' => $this->payments->payableClasses($student)->isNotEmpty(),
+            'payments' => Payment::query()->where('student_id', $student->id)->with(['lines.offering', 'receipt'])->latest('id')->paginate(20),
+            'canPay' => $this->payments->hasSomethingToPay($student),
         ]);
     }
 
     /**
-     * ?class=<slug> starts with that class ticked.
+     * ?class=<slug> starts with that class's first open month ticked.
      */
     public function create(Request $request, CurrentTeacher $current): View|RedirectResponse
     {
         $student = CurrentStudent::get() ?? abort(403);
-        $classes = $this->payments->payableClasses($student);
+        $open = $this->payments->payable($student);
 
-        if ($classes->isEmpty()) {
-            return redirect()->route('student.payments')->with('status', __('Nothing to pay right now: your months are paid or waiting to be checked.'));
+        if ($open['admission'] === null && $open['classes']->isEmpty()) {
+            return redirect()->route('student.payments')->with('status', __('Nothing to pay right now: everything is paid or waiting to be checked.'));
         }
 
-        $start = $classes->first(fn ($row) => $row['enrolment']->offering->slug === $request->query('class')) ?? ($classes->count() === 1 ? $classes->first() : null);
+        $start = $open['classes']->first(fn ($row) => $row['enrolment']->offering->slug === $request->query('class'))
+            ?? ($open['classes']->count() === 1 ? $open['classes']->first() : null);
 
         return view('student.pay', [
-            'classes' => $classes,
-            'picked' => old('lines', $start ? [$start['enrolment']->id => [$start['months'][0]]] : []),
+            'admission' => $open['admission'],
+            'classes' => $open['classes'],
+            'picked' => old('lines', $start && $start['months'] !== [] ? [$start['enrolment']->id => [$start['months'][0]]] : []),
+            'pickedItems' => array_map('intval', old('items', [])),
             'site' => $current->require(),
             'student' => $student,
             'back' => $start && $request->query('class') ? route('tenant.offerings.show', $start['enrolment']->offering) : route('student.payments'),
@@ -59,14 +62,15 @@ class PaymentController extends Controller
         $student = CurrentStudent::get() ?? abort(403);
 
         $data = $request->validate([
-            'lines' => ['required', 'array', 'min:1', 'max:20'],
+            'lines' => ['nullable', 'array', 'max:20'],
             'lines.*' => ['array', 'max:'.Payment::MAX_MONTHS],
             'lines.*.*' => ['string', 'regex:/^\d{4}-\d{2}$/'],
+            'items' => ['nullable', 'array', 'max:30'],
+            'items.*' => ['integer'],
             'slip' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],
             'paid_on' => ['nullable', 'date', 'before_or_equal:today', 'after:-60 days'],
             'bank_ref' => ['nullable', 'string', 'max:60'],
         ], [
-            'lines.required' => __('Pick the months you paid for.'),
             'lines.*.max' => __('Up to :max months for each class.', ['max' => Payment::MAX_MONTHS]),
             'slip.required' => __('Add a photo of the slip.'),
             'slip.mimes' => __('The slip must be a photo (JPG, PNG) or a PDF.'),
@@ -74,7 +78,8 @@ class PaymentController extends Controller
 
         /** @var User $user */
         $user = $request->user();
-        $payment = $this->payments->submitSlip($student, $data['lines'], $request->file('slip'), $data['paid_on'] ?? null, $data['bank_ref'] ?? null, $user);
+        $payment = $this->payments->submitSlip($student, ['months' => $data['lines'] ?? [], 'items' => $data['items'] ?? []],
+            $request->file('slip'), $data['paid_on'] ?? null, $data['bank_ref'] ?? null, $user);
 
         return redirect()->route('student.payments')
             ->with('status', __('Slip sent (:amount). We will check it soon; the classes open when it is approved.', ['amount' => $payment->amountLabel()]));
@@ -91,9 +96,9 @@ class PaymentController extends Controller
     public function receipt(Payment $payment): View
     {
         $this->ensureMine($payment);
-        abort_unless($payment->isApproved(), 404);
+        abort_unless($payment->receipt_no !== null, 404);
 
-        return view('payments.receipt', ['payment' => $payment->load(['student.user', 'lines.offering', 'reviewer']), 'back' => route('student.payments')]);
+        return view('payments.receipt', ['payment' => $payment->load(['student.user', 'lines.offering', 'reviewer', 'receipt']), 'back' => route('student.payments')]);
     }
 
     private function ensureMine(Payment $payment): void

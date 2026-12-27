@@ -165,6 +165,19 @@ Zoom links and passcodes are stored encrypted.
 - **On your own computer:** with `APP_ENV=local`, a site without keys uses `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` (and `ZOOM_WEBHOOK_SECRET`) from `.env`. Never on the server. Never commit real keys.
 - A free (Basic) Zoom account limits meetings to 40 minutes; real classes need a paid Zoom user (way 1 or 3), or one per teacher teaching at the same time (way 2).
 
+## Receipts, admission, class extras, other income
+
+- **Receipts** (`receipts`): every approved payment gets the next number **REC-00001, REC-00002…** per site — class fees, admission, class extras and other income share one numbering. Numbers are never reused. Older `R-000001` numbers were renumbered (migration `000019`, in date order).
+- **Void, never delete:** on a payment's page, with a reason. The receipt stays (marked VOID, not in totals) and its months, admission and extras become not paid again.
+- **Lines** (`payment_lines.kind`): `class_fee` (a class's months), `admission`, `item` (a class extra), `income`.
+- **Admission fee** (Settings → Payments, on / off + amount + note): students who register after it is on owe it once (`students.admission`: due / paid / waived; null = not asked). Shown on the register page and as a card on the home page; it is always on the student's first slip. Staff can take it at the office, **waive** it (reason, audited) or **ask** an older student for it.
+- **Class extras** (`offering_items`, Class → *Extra payments*): seminar, tute pack, paper… each paid **once per student**. *Online* on: students tick it on the pay page and the class page shows Paid / Checking / Not paid; off: office only. *Online until* date. Paid-for extras keep their amount; deleting one that was paid turns it off. Set by anyone with `payments` (a teacher: own classes).
+- **Pay page** (`/pay`): admission + months of every class + extras, one total, one slip.
+- **Take a payment** (student page, owner / assistants): months, extras (office-only too), admission; cash or bank; receipt at once.
+- **Other income** (Payments → *Other income*; kinds in Settings → Payments): for a student or a named person.
+- **Receipts page** (Payments → *Receipts*): dates, what for, how paid, class, search; total of valid ones; Excel and PDF.
+- Class → Students gains an **Admission** column (when on) and an **Extra payment** picker (who paid the seminar).
+
 ## Class students report (by month)
 
 - **Classes → a class → Students** (`manage/classes/{id}/students`, `students` permission): pick a **month**, search by name / number, filter by tapping a total (*Paid / Not paid / Checking slip / Free*).
@@ -188,7 +201,7 @@ Zoom links and passcodes are stored encrypted.
 - **Who checks money:** slips, approve / reject, cash and receipts are for the **owner and assistants** with `payments` only (routes `role:teacher,assistant`). Institute teachers never see slips, amounts or the Payments menu, so they never see what a student paid for another teacher's class.
 - **Settings → Teachers** (institutes only; one switch for every teacher; more rules go in `Teacher::TEACHER_SETTINGS`, stored in `teachers.teacher_settings`): **Teachers see the payments of their classes**, off by default. On, a teacher gets a read-only **Payments** page (`manage/class-payments`): waiting, approved and rejected, for their own classes only, with their class's line and amount, receipt number and reject reason, so they can remind the office of a missed slip. Never the slip, the slip's total or other classes on it, and no actions.
 - **Student** (monthly classes): the class page shows **Payments**: last month, this month and next month as *Paid / Free / Checking / Not paid*, and **Pay and send the slip**. The pay page (`/pay`, `?class=<slug>` starts with that class ticked) lists **all** the student's monthly classes that have months to pay, so **one slip can pay several classes**: pick up to **3 months for each class** (last month if they were already in the class, this month, the next two; inside the class's dates) → the total of all classes → the site's **bank accounts** (Settings → Payments, up to 2, plus a note) → a photo / PDF of the slip (made smaller in the browser), date and reference → **pending**. A pending slip does **not** open the class.
-- **Staff → Payments:** *Waiting* (count on the menu), *Approved*, *Rejected*, by class. A payment (`payments`) has one line per class (`payment_lines`: class, months, amount). Its page shows the slip and each line; **Approve** marks every line's months paid (`payment_periods` source `payment`) and gives a receipt number (`R-000001`, per site); **Reject** needs a reason the student sees, and the months can be paid again. **Record a cash payment** on the student's page: approved at once, with a receipt.
+- **Staff → Payments:** *Waiting* (count on the menu), *Approved*, *Rejected*, by class. A payment (`payments`) has one line per class (`payment_lines`: class, months, amount). Its page shows the slip and each line; **Approve** marks every line's months paid (`payment_periods` source `payment`) and gives a receipt (`REC-00001`, per site; see Receipts); **Reject** needs a reason the student sees, and the months can be paid again. **Record a cash payment** on the student's page: approved at once, with a receipt.
 - **Receipts:** printable page (print / save as PDF) for the student (My payments) and staff.
 - **Privacy:** slips are on the private disk (`storage/app/private/payments/<site>`), served only to the student who sent it and to the owner / assistants with `payments` (`Cache-Control: private, no-store`). Everything is in the audit log.
 

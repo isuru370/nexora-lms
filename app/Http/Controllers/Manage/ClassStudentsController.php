@@ -40,6 +40,7 @@ class ClassStudentsController extends Controller
             'group' => $this->group($request),
             'seeMoney' => ClassMonthReport::canSeePayments($user) && $offering->isClass(),
             'seePhones' => $user->seesStudentContacts(),
+            'showAdmission' => ClassMonthReport::canSeePayments($user) && self::asksAdmission(),
         ]);
     }
 
@@ -55,8 +56,9 @@ class ClassStudentsController extends Controller
             'group' => $this->group($request),
             'seeMoney' => ClassMonthReport::canSeePayments($user) && $offering->isClass(),
             'seePhones' => $user->seesStudentContacts(),
+            'showAdmission' => ClassMonthReport::canSeePayments($user) && self::asksAdmission(),
             'site' => app(CurrentTeacher::class)->require(),
-            'back' => route('manage.classes.students', [$offering] + $request->only(['month', 'q', 'status'])),
+            'back' => route('manage.classes.students', [$offering] + $request->only(['month', 'q', 'status', 'item'])),
         ]);
     }
 
@@ -66,11 +68,12 @@ class ClassStudentsController extends Controller
         $rows = $this->filter($data['rows'], $request);
         $seeMoney = ClassMonthReport::canSeePayments($user) && $offering->isClass();
         $seePhones = $user->seesStudentContacts();
+        $showAdmission = ClassMonthReport::canSeePayments($user) && self::asksAdmission();
         AuditLogger::log('report.class_students.excel', $offering, ['month' => $month, 'rows' => $rows->count()]);
 
         $name = Str::slug($offering->title).'-'.$month.'.xlsx';
 
-        return response()->streamDownload(function () use ($rows, $offering, $month, $data, $seeMoney, $seePhones) {
+        return response()->streamDownload(function () use ($rows, $offering, $month, $data, $seeMoney, $seePhones, $showAdmission) {
             $writer = new Writer;
             $writer->openToFile('php://output');
             $bold = (new Style)->withFontBold(true);
@@ -84,6 +87,12 @@ class ClassStudentsController extends Controller
             }
             if ($seeMoney) {
                 array_push($head, __('Fee (LKR)'), __('Fee option'), __('Payment'), __('Receipt'), __('Paid (LKR)'));
+            }
+            if ($showAdmission) {
+                $head[] = __('Admission');
+            }
+            if ($data['item']) {
+                array_push($head, $data['item']->name, __('Receipt'));
             }
             if ($offering->isLive()) {
                 $head[] = __('Live classes joined').' (/'.$data['live'].')';
@@ -99,6 +108,12 @@ class ClassStudentsController extends Controller
                 }
                 if ($seeMoney) {
                     array_push($line, $r['fee'], (string) $r['fee_name'], ClassMonthReport::statusLabel($r['status']), (string) $r['receipt'], $r['paid']);
+                }
+                if ($showAdmission) {
+                    $line[] = ClassMonthReport::admissionLabel($r['admission']);
+                }
+                if ($data['item']) {
+                    array_push($line, ['paid' => __('Paid'), 'waiting' => __('Checking slip'), 'unpaid' => __('Not paid')][$r['item']], (string) $r['item_receipt']);
                 }
                 if ($offering->isLive()) {
                     $line[] = $r['live'];
@@ -131,13 +146,19 @@ class ClassStudentsController extends Controller
         abort_unless($offering->isManageableBy($user), 404);
 
         $month = Month::isValid($request->query('month')) ? $request->query('month') : Month::current();
+        $item = $request->filled('item') ? $offering->items()->find($request->integer('item')) : null;
 
-        return [$user, $month, $this->report->build($offering, $month, $user)];
+        return [$user, $month, $this->report->build($offering, $month, $user, $item) + ['item' => $item, 'items' => $offering->items()->get()]];
     }
 
     private function group(Request $request): ?string
     {
         return in_array($request->query('status'), ['paid', 'free', 'waiting', 'unpaid'], true) ? $request->query('status') : null;
+    }
+
+    private static function asksAdmission(): bool
+    {
+        return app(CurrentTeacher::class)->require()->asksAdmission();
     }
 
     /**
@@ -151,7 +172,7 @@ class ClassStudentsController extends Controller
 
         return $rows
             ->when($q !== '', fn ($r) => $r->filter(fn ($row) => str_contains(mb_strtolower($row['name']), $q) || str_contains(mb_strtolower($row['code']), $q)))
-            ->when($group, fn ($r) => $r->where('group', $group))
+            ->when($group, fn ($r) => $r->where($request->filled('item') ? 'item' : 'group', $group))
             ->values();
     }
 }

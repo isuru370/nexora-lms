@@ -29,6 +29,46 @@
                     :placeholder="__('e.g. Write your student number as the reference. Slips are checked within a day.')" />
             </div>
         </x-ui.card>
+
+        <x-ui.card :title="__('Admission fee')" :description="__('Paid once by each student, with their first payment (online or at the office).')">
+            <div class="space-y-5" x-data="{ on: @js((bool) old('admission_on', $teacher->admission_on)) }">
+                <label class="flex cursor-pointer items-start justify-between gap-4">
+                    <span><span class="block text-sm font-medium text-slate-800">{{ __('Ask new students for an admission fee') }}</span>
+                        <span class="mt-0.5 block text-sm text-slate-500">{{ __('Students who register after you turn this on. Older students are not asked; you can ask one from their page.') }}</span></span>
+                    <input type="hidden" name="admission_on" x-bind:value="on ? 1 : 0">
+                    <button type="button" role="switch" x-bind:aria-checked="on" x-on:click="on = ! on" class="relative mt-0.5 inline-flex h-6 w-11 shrink-0 rounded-full transition" x-bind:class="on ? 'bg-accent-600' : 'bg-slate-200'">
+                        <span class="absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition" x-bind:class="on && 'translate-x-5'"></span>
+                    </button>
+                </label>
+                <div x-show="on" x-cloak class="grid gap-5 sm:grid-cols-[12rem_1fr]">
+                    <x-ui.input name="admission_fee" type="number" min="1" step="1" :label="__('Amount (LKR)')" :value="$teacher->admission_fee ? (int) $teacher->admission_fee : null" x-bind:required="on" />
+                    <x-ui.input name="admission_note" :label="__('Note for students (optional)')" :value="$teacher->admission_note" maxlength="200" :placeholder="__('e.g. Once only. Includes the ID card.')" />
+                </div>
+            </div>
+        </x-ui.card>
+
+        @php $types = old('types', $incomeTypes->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'default_amount' => $t->default_amount ? (int) $t->default_amount : '', 'is_active' => $t->is_active])->all()); @endphp
+        <x-ui.card :title="__('Other income')" :description="__('Kinds of money you take at the office that are not class fees (seminars and tutes are added in each class).')"
+                   x-data="{ types: @js(array_values($types)) }">
+            <div class="space-y-2">
+                <template x-for="(t, i) in types" :key="i">
+                    <div class="grid grid-cols-[1fr_8rem_auto] items-center gap-2">
+                        <input type="hidden" x-bind:name="`types[${i}][id]`" x-bind:value="t.id || ''">
+                        <input type="text" x-bind:name="`types[${i}][name]`" x-model="t.name" placeholder="{{ __('e.g. ID card') }}" maxlength="60"
+                               class="h-10 rounded-xl border-0 px-3 text-sm ring-1 ring-slate-200 focus:ring-2 focus:ring-ink-500" x-bind:class="! t.is_active && 'text-slate-400 line-through'">
+                        <input type="number" min="0" step="1" x-bind:name="`types[${i}][default_amount]`" x-model="t.default_amount" placeholder="{{ __('Amount') }}"
+                               class="h-10 rounded-xl border-0 px-3 text-sm ring-1 ring-slate-200 focus:ring-2 focus:ring-ink-500">
+                        <label class="flex items-center gap-1.5 text-xs text-slate-600">
+                            <input type="hidden" x-bind:name="`types[${i}][is_active]`" x-bind:value="t.is_active ? 1 : 0">
+                            <input type="checkbox" x-model="t.is_active" class="size-4 rounded border-slate-300 text-accent-600"> {{ __('On') }}
+                        </label>
+                    </div>
+                </template>
+            </div>
+            <x-ui.button type="button" variant="secondary" size="sm" icon="plus" class="mt-3" x-show="types.length < 20" x-on:click="types.push({ id: null, name: '', default_amount: '', is_active: true })">{{ __('Add a kind') }}</x-ui.button>
+            @error('types') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+        </x-ui.card>
+
         <div class="flex justify-end"><x-ui.button icon="check">{{ __('Save') }}</x-ui.button></div>
     </form>
 </x-layouts.manage>

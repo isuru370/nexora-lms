@@ -22,7 +22,14 @@
         <x-ui.input name="password" type="password" :label="__('Password')" :hint="__('At least 8 characters.')" autocomplete="new-password" required />
         <x-ui.input name="password_confirmation" type="password" :label="__('Confirm password')" autocomplete="new-password" required />
 
-        <x-ui.button variant="brand" block size="lg">{{ __('Continue') }}</x-ui.button>
+        @php $joinSite = app(\App\Tenancy\CurrentTeacher::class)->require(); @endphp
+        @if ($joinSite->asksAdmission())
+            <p class="rounded-xl bg-accent-50 px-4 py-3 text-sm text-accent-900 ring-1 ring-accent-100">
+                {{ __('Admission fee: :fee, once only, with your first payment.', ['fee' => \App\Support\Money::lkr($joinSite->admission_fee)]) }}
+                @if ($joinSite->admission_note) <span class="block text-xs text-accent-800/80">{{ $joinSite->admission_note }}</span> @endif
+            </p>
+        @endif
+                <x-ui.button variant="brand" block size="lg">{{ __('Continue') }}</x-ui.button>
     </form>
 
     <x-slot:footer>

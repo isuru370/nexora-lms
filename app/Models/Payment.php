@@ -9,12 +9,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A class fee payment: one slip (checked by the owner / assistants) or
  * cash, for one or more classes (its lines).
  */
-#[Fillable(['teacher_id', 'student_id', 'method', 'amount', 'status',
+#[Fillable(['teacher_id', 'student_id', 'payer_name', 'note', 'method', 'amount', 'status',
     'slip_path', 'paid_on', 'bank_ref', 'reject_reason', 'receipt_no', 'submitted_by', 'reviewed_by', 'reviewed_at'])]
 class Payment extends Model
 {
@@ -25,6 +26,9 @@ class Payment extends Model
     public const APPROVED = 'approved';
 
     public const REJECTED = 'rejected';
+
+    /** An approved payment whose receipt was voided. */
+    public const VOID = 'void';
 
     /** Months a student may pay at once, for each class. */
     public const MAX_MONTHS = 3;
@@ -45,6 +49,19 @@ class Payment extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class)->withTrashed();
+    }
+
+    /**
+     * @return HasOne<Receipt, $this>
+     */
+    public function receipt(): HasOne
+    {
+        return $this->hasOne(Receipt::class);
+    }
+
+    public function payerName(): string
+    {
+        return $this->student?->user?->name ?? $this->payer_name ?? '—';
     }
 
     public function reviewer(): BelongsTo
@@ -87,7 +104,7 @@ class Payment extends Model
      */
     public function summary(): string
     {
-        return $this->lines->map(fn (PaymentLine $l) => $l->offering?->title.' ('.$l->monthsLabel().')')->implode(' · ');
+        return $this->lines->map(fn (PaymentLine $l) => $l->title())->implode(' · ');
     }
 
     public function slipIsPdf(): bool
