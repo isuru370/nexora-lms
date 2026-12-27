@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * A message to students: everyone, some classes or chosen students.
  * Optional picture and button (like a banner), pin, schedule, end date.
  */
-#[Fillable(['teacher_id', 'author_id', 'audience', 'title', 'body', 'image_path', 'link_type', 'offering_id', 'page', 'url',
+#[Fillable(['teacher_id', 'author_id', 'audience', 'kind', 'title', 'body', 'image_path', 'link_type', 'offering_id', 'page', 'url',
     'button_text', 'is_pinned', 'publish_at', 'expires_on'])]
 class Announcement extends Model
 {
@@ -28,6 +28,11 @@ class Announcement extends Model
     public const CLASSES = 'classes';
 
     public const STUDENTS = 'students';
+
+    public const NEWS = 'news';
+
+    /** A class fee reminder (one student): not in the staff list. */
+    public const REMINDER = 'reminder';
 
     /** Students picked by hand, at most. */
     public const MAX_STUDENTS = 200;

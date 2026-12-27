@@ -83,11 +83,45 @@
         </p>
     @endif
 
+    @php $unpaidIds = $shown->where('group', 'unpaid')->pluck('student_id')->values(); @endphp
+    @if ($canRemind && $unpaidIds->isNotEmpty())
+        <form id="remind-form" method="POST" action="{{ route('manage.classes.students.remind', $offering) }}"
+              class="mb-5 rounded-2xl bg-white p-5 shadow-card ring-1 ring-slate-200/70"
+              x-data="{ open: false, count: 0, sync() { this.count = document.querySelectorAll('input[form=remind-form][name=\'students[]\']:checked').length } }"
+              x-init="sync()" x-on:change.window="sync()">
+            @csrf
+            <input type="hidden" name="month" value="{{ $month }}">
+            <div class="flex flex-wrap items-center gap-3">
+                <x-ui.icon name="bell" class="size-5 text-accent-700" />
+                <p class="min-w-0 flex-1 text-sm text-slate-700"><span class="font-semibold text-slate-900" x-text="count"></span> {{ __('ticked to remind (not paid for :month).', ['month' => Month::name($month)]) }}</p>
+                <x-ui.button type="button" size="sm" icon="megaphone" x-show="! open" x-on:click="open = true" x-bind:disabled="count === 0">{{ __('Send reminder') }}</x-ui.button>
+            </div>
+            @error('remind') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+            @error('students') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
+            <div x-show="open" x-cloak class="mt-4 space-y-4 border-t border-slate-100 pt-4">
+                <x-ui.textarea name="text" :label="__('Message')" :value="$remindText" :max="300" rows="3"
+                    :hint="__('{name}, {class}, {month}, {amount} and {link} are filled in for each student. The default is in Settings → Payments.')" />
+                <div class="flex flex-wrap gap-6">
+                    <x-ui.toggle name="in_app" :checked="true" :label="__('In the app (bell)')" />
+                    <x-ui.toggle name="sms" :checked="false" :label="__('SMS')" :hint="$smsReady ? __('One SMS to each ticked student.') : __('No SMS provider yet: SMS are only written to the log.')" />
+                </div>
+                <div class="flex gap-2">
+                    <x-ui.button icon="check">{{ __('Send now') }}</x-ui.button>
+                    <x-ui.button type="button" variant="ghost" x-on:click="open = false">{{ __('Cancel') }}</x-ui.button>
+                </div>
+            </div>
+        </form>
+    @endif
+
     <x-ui.card :padding="false">
         <div class="overflow-x-auto">
             <table class="w-full min-w-[44rem] text-left text-sm">
                 <thead class="border-b border-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     <tr>
+                        @if ($canRemind && $unpaidIds->isNotEmpty())
+                            <th class="w-10 py-3 pl-5 sm:pl-6"><input type="checkbox" aria-label="{{ __('Tick all not paid') }}" class="size-4 rounded border-slate-300 text-accent-600"
+                                onchange="document.querySelectorAll('input[form=remind-form][name=\'students[]\']').forEach(c => c.checked = this.checked); window.dispatchEvent(new Event('change'))"></th>
+                        @endif
                         <th class="px-5 py-3 sm:px-6">{{ __('Student') }}</th>
                         @if ($seePhones) <th class="px-3 py-3">{{ __('Mobile') }}</th> @endif
                         @if ($seeMoney) <th class="px-3 py-3">{{ __('Fee') }}</th><th class="px-3 py-3">{{ Month::name($month) }}</th> @endif
@@ -100,6 +134,14 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($shown as $r)
                         <tr class="hover:bg-slate-50">
+                            @if ($canRemind && $unpaidIds->isNotEmpty())
+                                <td class="py-3 pl-5 sm:pl-6">
+                                    @if ($r['group'] === 'unpaid')
+                                        <input type="checkbox" form="remind-form" name="students[]" value="{{ $r['student_id'] }}" class="size-4 rounded border-slate-300 text-accent-600"
+                                               @checked(! $r['reminded'] || ! $r['reminded']->isToday()) aria-label="{{ __('Remind :name', ['name' => $r['name']]) }}">
+                                    @endif
+                                </td>
+                            @endif
                             <td class="px-5 py-3 sm:px-6">
                                 <a href="{{ route('manage.students.show', $r['student_id']) }}" class="font-medium text-slate-900 hover:underline">{{ $r['name'] }}</a>
                                 <p class="text-xs text-slate-500">{{ $r['code'] }}@if ($r['grade']) · {{ $r['grade'] }}@endif @if ($r['school']) · {{ $r['school'] }}@endif</p>
@@ -110,6 +152,9 @@
                                 <td class="px-3 py-3 whitespace-nowrap">
                                     <x-ui.badge :color="$color[$r['group']]">{{ ClassMonthReport::statusLabel($r['status']) }}</x-ui.badge>
                                     @if ($r['receipt']) <span class="ml-1 text-xs text-slate-500">{{ $r['receipt'] }}</span> @endif
+                                    @if ($r['reminded'] && $r['group'] === 'unpaid')
+                                        <span class="mt-0.5 block text-[11px] text-slate-500">{{ __('Reminded :date', ['date' => $r['reminded']->timezone(config('nexora.display_timezone'))->format('d M')]) }}</span>
+                                    @endif
                                 </td>
                             @endif
                             @if ($showAdmission)
@@ -124,7 +169,7 @@
                             <td class="px-3 py-3 text-center tabular-nums text-slate-700">{{ $r['watched'] }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="6"><x-ui.empty-state icon="users" :title="__('No students here')" :description="$q || $group ? __('Try another search or filter.') : __('Nobody was in this class in :month.', ['month' => Month::label($month)])" /></td></tr>
+                        <tr><td colspan="9"><x-ui.empty-state icon="users" :title="__('No students here')" :description="$q || $group ? __('Try another search or filter.') : __('Nobody was in this class in :month.', ['month' => Month::label($month)])" /></td></tr>
                     @endforelse
                 </tbody>
             </table>

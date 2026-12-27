@@ -22,7 +22,7 @@ class Banner extends Model
     public const LINK_TYPES = ['none', 'class', 'page', 'url'];
 
     /** Quick places on the site a banner can open. */
-    public const PAGES = ['all-classes', 'my-classes', 'live', 'whatsapp'];
+    public const PAGES = ['all-classes', 'my-classes', 'live', 'pay', 'whatsapp'];
 
     protected function casts(): array
     {
@@ -35,6 +35,7 @@ class Banner extends Model
             'all-classes' => __('All classes (join a class)'),
             'my-classes' => __('My classes'),
             'live' => __('Live classes'),
+            'pay' => __('Pay fees'),
             'whatsapp' => __('WhatsApp us'),
         ];
     }

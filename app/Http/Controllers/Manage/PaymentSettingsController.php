@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Manage;
 
 use App\Http\Controllers\Controller;
 use App\Models\IncomeType;
+use App\Services\Reminders\FeeReminders;
 use App\Support\AuditLogger;
 use App\Tenancy\CurrentTeacher;
 use Illuminate\Http\RedirectResponse;
@@ -38,6 +39,10 @@ class PaymentSettingsController extends Controller
             'admission_on' => ['nullable', 'boolean'],
             'admission_fee' => ['nullable', 'required_if:admission_on,1', 'numeric', 'min:1', 'max:1000000'],
             'admission_note' => ['nullable', 'string', 'max:200'],
+            'remind_text' => ['nullable', 'string', 'max:300'],
+            'auto_remind' => ['nullable', 'boolean'],
+            'auto_remind_day' => ['nullable', 'integer', 'between:1,28'],
+            'auto_remind_sms' => ['nullable', 'boolean'],
             'types' => ['nullable', 'array', 'max:20'],
             'types.*.id' => ['nullable', 'integer'],
             'types.*.name' => ['nullable', 'string', 'max:60'],
@@ -56,6 +61,10 @@ class PaymentSettingsController extends Controller
             'admission_on' => $request->boolean('admission_on'),
             'admission_fee' => $request->boolean('admission_on') ? $data['admission_fee'] : ($data['admission_fee'] ?? $site->admission_fee),
             'admission_note' => $data['admission_note'] ?? null,
+            'remind_text' => filled($data['remind_text'] ?? null) && trim($data['remind_text']) !== FeeReminders::DEFAULT_TEXT ? trim($data['remind_text']) : null,
+            'auto_remind' => $request->boolean('auto_remind'),
+            'auto_remind_day' => $data['auto_remind_day'] ?? ($site->auto_remind_day ?? 5),
+            'auto_remind_sms' => $request->boolean('auto_remind_sms'),
         ])->save();
         AuditLogger::log('settings.bank_accounts', $site, ['accounts' => count($accounts), 'admission' => $site->admission_on ? (float) $site->admission_fee : null]);
 

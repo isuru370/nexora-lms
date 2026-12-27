@@ -34,6 +34,7 @@ trait HasQuickLink
                 'all-classes' => route('tenant.home').'#classes',
                 'my-classes' => route('student.classes'),
                 'live' => route('student.live'),
+                'pay' => route('student.pay'),
                 'whatsapp' => $site->whatsapp ? 'https://wa.me/'.ltrim($site->whatsapp, '+') : null,
                 default => null,
             },

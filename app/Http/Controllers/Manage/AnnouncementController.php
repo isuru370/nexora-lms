@@ -33,7 +33,7 @@ class AnnouncementController extends Controller
     {
         $user = $this->user($request);
 
-        $list = Announcement::query()
+        $list = Announcement::query()->where('kind', Announcement::NEWS)
             ->when($user->isInstructor(), fn ($q) => $q->where('author_id', $user->id))
             ->with(['author', 'classes:id,title', 'students:id'])
             ->latest('publish_at')->latest('id')
