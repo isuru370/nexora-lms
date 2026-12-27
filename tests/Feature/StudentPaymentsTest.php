@@ -216,6 +216,56 @@ class StudentPaymentsTest extends TestCase
         $this->sendSlip(lines: [$hers->id => ['2027-02']])->assertSessionHasErrors('months');
     }
 
+    public function test_teachers_see_their_classes_payments_only_when_the_institute_allows_it(): void
+    {
+        $physics = $this->makeOffering($this->site, ['title' => 'Physics', 'fee' => 3000]);
+        $this->travelTo(CarbonImmutable::parse('2027-01-05 10:00', 'Asia/Colombo'));
+        $second = $this->enrol($this->amaya, $physics);
+        $this->travelTo(CarbonImmutable::parse('2027-02-10 10:00', 'Asia/Colombo'));
+        $this->sendSlip(lines: [$this->enrolment->id => ['2027-02'], $second->id => ['2027-02']])->assertSessionHasNoErrors();
+        $p = $this->payment();
+        $sid = $this->in(fn () => $this->amaya->student()->first()->id);
+
+        // Off (the default): nothing.
+        $this->actingAs($this->ruwan)->get($this->url('manage/class-payments'))->assertForbidden();
+        $this->actingAs($this->ruwan)->get($this->url('manage'))->assertDontSee('manage/class-payments', false);
+
+        // The owner turns it on in Settings → Teachers.
+        $this->actingAs($this->owner)->get($this->url('manage/settings/teachers'))->assertOk()->assertSee('Teachers see the payments of their classes');
+        $this->actingAs($this->owner)->put($this->url('manage/settings/teachers'), ['see_payments' => '1'])->assertRedirect();
+        $this->assertTrue($this->site->fresh()->teacherSetting('see_payments'));
+
+        // Ruwan sees his class's line (waiting), not Physics, the total or the slip.
+        $this->actingAs($this->ruwan)->get($this->url('manage'))->assertSee('manage/class-payments', false);
+        $this->actingAs($this->ruwan)->get($this->url('manage/class-payments'))->assertOk()
+            ->assertSee('Amaya')->assertSee('Chemistry')->assertSee('LKR 2,800')->assertSee('Waiting')
+            ->assertDontSee('Physics')->assertDontSee('LKR 5,800')->assertDontSee('/slip', false);
+        $this->actingAs($this->ruwan)->get($this->url("manage/students/{$sid}"))->assertOk()
+            ->assertSee('February 2027 · LKR 2,800 · Slip')->assertDontSee('manage/payments/', false)->assertDontSee('Record a cash payment');
+
+        // Still no actions.
+        $this->actingAs($this->ruwan)->get($this->url("manage/payments/{$p->id}/slip"))->assertForbidden();
+        $this->actingAs($this->ruwan)->put($this->url("manage/payments/{$p->id}/approve"))->assertForbidden();
+        $this->actingAs($this->ruwan)->put($this->url("manage/payments/{$p->id}/reject"), ['reason' => 'x'])->assertForbidden();
+
+        // Approved and rejected show too.
+        $this->actingAs($this->owner)->put($this->url("manage/payments/{$p->id}/approve"));
+        $this->actingAs($this->ruwan)->get($this->url('manage/class-payments?status=approved'))->assertSee('R-000001');
+        $this->actingAs($this->ruwan)->get($this->url("manage/students/{$sid}"))->assertSee('R-000001');
+
+        // Off again: gone.
+        $this->actingAs($this->owner)->put($this->url('manage/settings/teachers'), ['see_payments' => '0']);
+        $this->actingAs($this->ruwan)->get($this->url('manage/class-payments'))->assertForbidden();
+        $this->actingAs($this->ruwan)->get($this->url("manage/students/{$sid}"))->assertDontSee('R-000001');
+    }
+
+    public function test_the_teachers_settings_tab_is_for_institutes_only(): void
+    {
+        $solo = $this->makeTeacher('solo');
+        $this->actingAs($this->ownerOf($solo))->get($this->tenantUrl('solo', 'manage/settings/teachers'))->assertNotFound();
+        $this->actingAs($this->ruwan)->put($this->url('manage/settings/teachers'), ['see_payments' => '1'])->assertForbidden();
+    }
+
     public function test_cash_is_approved_at_once_and_fee_is_chosen_when_adding_to_a_class(): void
     {
         $this->actingAs($this->owner)->post($this->url("manage/enrolments/{$this->enrolment->id}/cash"), ['months' => ['2027-02'], 'amount' => 2800])

@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 #[Fillable([
     'slug', 'kind', 'display_name', 'subject_line', 'photo_path', 'bio', 'logo_path', 'brand_color', 'sidebar_color',
-    'phone', 'whatsapp', 'status', 'trial_ends_on', 'features', 'custom_domain', 'zoom_mode', 'bank_accounts', 'payment_note',
+    'phone', 'whatsapp', 'status', 'trial_ends_on', 'features', 'custom_domain', 'zoom_mode', 'bank_accounts', 'payment_note', 'teacher_settings',
 ])]
 #[Hidden(['zoom_account_id', 'zoom_client_id', 'zoom_client_secret', 'zoom_webhook_secret'])]
 class Teacher extends Model
@@ -52,6 +52,7 @@ class Teacher extends Model
             'trial_ends_on' => 'date',
             'paid_until' => 'date',
             'bank_accounts' => 'array',
+            'teacher_settings' => 'array',
             'grace_ends_on' => 'date',
             'discount_until' => 'date',
             'price_override' => 'decimal:2',
@@ -102,6 +103,16 @@ class Teacher extends Model
     public function isInstitute(): bool
     {
         return $this->kind === SiteKind::Institute;
+    }
+
+    /**
+     * Rules the institute sets for its teachers (Settings → Teachers).
+     */
+    public const TEACHER_SETTINGS = ['see_payments'];
+
+    public function teacherSetting(string $key): bool
+    {
+        return (bool) ($this->teacher_settings[$key] ?? false);
     }
 
     public function url(string $path = '/'): string

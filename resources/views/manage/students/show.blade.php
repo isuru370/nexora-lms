@@ -213,7 +213,7 @@
                         </form>
                     @endif
 
-                    @if ($canMoney && $enrolment->paymentLines->isNotEmpty())
+                    @if ($seesPayments && $enrolment->paymentLines->isNotEmpty())
                         <div class="border-t border-slate-100 px-5 py-3 sm:px-6">
                             <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Payments') }}</p>
                             @foreach ($enrolment->paymentLines as $line)
@@ -221,7 +221,11 @@
                                 <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
                                     <span class="min-w-0 flex-1 text-slate-700">{{ $line->monthsLabel() }} · {{ $line->amountLabel() }} · {{ $p->method === 'cash' ? __('Cash') : __('Slip') }}</span>
                                     <x-ui.badge :color="match ($p->status) { 'approved' => 'green', 'rejected' => 'red', default => 'amber' }">{{ match ($p->status) { 'approved' => __('Paid'), 'rejected' => __('Rejected'), default => __('Waiting') } }}</x-ui.badge>
-                                    <a href="{{ route('manage.payments.show', $p) }}" class="text-xs font-medium text-accent-700 hover:underline">{{ $p->isApproved() ? $p->receipt_no : __('Open') }}</a>
+                                    @if ($canMoney)
+                                        <a href="{{ route('manage.payments.show', $p) }}" class="text-xs font-medium text-accent-700 hover:underline">{{ $p->isApproved() ? $p->receipt_no : __('Open') }}</a>
+                                    @elseif ($p->isApproved())
+                                        <span class="text-xs text-slate-500">{{ $p->receipt_no }}</span>
+                                    @endif
                                 </div>
                             @endforeach
                         </div>

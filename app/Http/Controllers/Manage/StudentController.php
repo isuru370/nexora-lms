@@ -107,6 +107,8 @@ class StudentController extends Controller
             'canFees' => $user->hasPermission('payments'),
             // Cash and slips: the owner and assistants only.
             'canMoney' => $canMoney = ! $user->isInstructor() && $user->hasPermission('payments'),
+            // Read only list of this class's payments (Settings → Teachers).
+            'seesPayments' => $canMoney || $user->seesClassPayments(),
             'payable' => $canMoney
                 ? $enrolments->mapWithKeys(fn (Enrolment $e) => [$e->id => $e->offering->isClass() && ! $e->isFree() && $e->status === EnrolmentStatus::Active ? $payments->payableMonths($e) : []])
                 : collect(),
