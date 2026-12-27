@@ -165,6 +165,15 @@ Zoom links and passcodes are stored encrypted.
 - **On your own computer:** with `APP_ENV=local`, a site without keys uses `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` (and `ZOOM_WEBHOOK_SECRET`) from `.env`. Never on the server. Never commit real keys.
 - A free (Basic) Zoom account limits meetings to 40 minutes; real classes need a paid Zoom user (way 1 or 3), or one per teacher teaching at the same time (way 2).
 
+## Nexora connection (institutes with physical classes)
+
+- Physical classes keep running on **Nexora** unchanged; the LMS runs the online side. Online income stays in the LMS (My earnings / Money report) and is **not** added to Nexora salaries.
+- **In Nexora:** turn on the feature (`php artisan nexora:feature lms on`) and set `NEXORA_LMS_KEY` (a long random secret) and `NEXORA_LMS_URL`. Nexora then answers `GET /api/lms/teachers` (read only, header `X-Lms-Key`; otherwise 404) and shows admins an *Online classes (LMS)* link.
+- **Here, Settings → Teachers → Nexora connection** (institute owner): the Nexora link and the same key (kept encrypted; never shown again), **Test**, **Disconnect**.
+- **Teachers & staff → Import from Nexora:** Nexora's teachers with what will happen — *new* (added as a teacher with a login link; an email must be typed if Nexora has none), *will link* (already a teacher here with that mobile / email), *online* (brought in before), or *blocked* (the mobile / email is someone else's here, or no valid mobile). Tick and **Bring online**. Nothing is added twice (`users.nexora_teacher_id`).
+- What comes over: name, mobile, email, subjects (subject line), qualifications, experience (About), active. **Never** NIC, birthday, address or bank details.
+- **Update from Nexora:** name, subjects, qualifications, experience and active again (not the login mobile / email). A teacher inactive in Nexora gets an *Inactive in Nexora* badge here; the owner decides whether to deactivate them.
+
 ## Staff dashboard
 
 - **Hello** with today's date and the plan status (trial days left / paid until; owner).
@@ -242,5 +251,5 @@ Zoom links and passcodes are stored encrypted.
 ## Later (not built yet)
 
 - **Payment gateway:** only for a site that asks for it, switched on per site (`teachers.features`); others never see it.
-- **Nexora connector:** import teachers from the institute's Nexora (a button in Nexora), online payments posted back to Nexora so its teacher / organizer / institute shares, salaries and reports include them.
+- **Nexora connector, more:** online payments back to Nexora was decided against (online income stays here, not in physical salaries).
 

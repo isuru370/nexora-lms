@@ -24,7 +24,7 @@
     @if ($label)
         <label for="{{ $id }}" class="block text-sm font-medium text-slate-700">
             {{ $label }}
-            @if ($attributes->has('required'))
+            @if ($attributes->has('required') && $attributes->get('required') !== false)
                 <span class="text-accent-600">*</span>
             @endif
         </label>

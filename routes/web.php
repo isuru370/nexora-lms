@@ -229,6 +229,13 @@ Route::middleware('tenant')->group(function () {
 
             // Teachers (institutes) and assistants
             Route::get('staff/lookup', [Manage\StaffController::class, 'lookup'])->middleware('throttle:30,1')->name('staff.lookup');
+            // Nexora (physical classes): connect, and bring its teachers online
+            Route::put('settings/teachers/nexora', [Manage\NexoraController::class, 'save'])->name('nexora.save');
+            Route::post('settings/teachers/nexora/test', [Manage\NexoraController::class, 'test'])->middleware('throttle:10,1')->name('nexora.test');
+            Route::delete('settings/teachers/nexora', [Manage\NexoraController::class, 'disconnect'])->name('nexora.disconnect');
+            Route::get('staff/nexora', [Manage\NexoraController::class, 'index'])->middleware('throttle:20,1')->name('nexora.index');
+            Route::post('staff/nexora', [Manage\NexoraController::class, 'import'])->middleware('throttle:10,1')->name('nexora.import');
+            Route::post('staff/nexora/update', [Manage\NexoraController::class, 'update'])->middleware('throttle:10,1')->name('nexora.update');
             Route::resource('staff', Manage\StaffController::class)->except(['show', 'destroy']);
             Route::post('staff/{staff}/invite', [Manage\StaffController::class, 'invite'])->name('staff.invite');
             Route::put('staff/{staff}/status', [Manage\StaffController::class, 'status'])->name('staff.status');

@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
     'teacher_id', 'role', 'name', 'phone', 'email', 'zoom_email', 'password',
     'photo_path', 'subject_line', 'bio',
     'profile_slug', 'cover_path', 'qualifications', 'about', 'youtube_url', 'facebook_url', 'show_on_site',
-    'permissions', 'status', 'last_login_at', 'nexora_teacher_id',
+    'permissions', 'status', 'last_login_at', 'nexora_teacher_id', 'nexora_active', 'nexora_synced_at',
 ])]
 #[Hidden(['password', 'remember_token', 'zoom_account_id', 'zoom_client_id', 'zoom_client_secret', 'zoom_webhook_secret'])]
 class User extends Authenticatable
@@ -35,6 +35,8 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'nexora_active' => 'boolean',
+            'nexora_synced_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'teacher_id' => 'integer',
