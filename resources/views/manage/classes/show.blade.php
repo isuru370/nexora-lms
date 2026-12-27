@@ -1,6 +1,9 @@
 <x-layouts.manage :title="$offering->title">
     <x-slot:actions>
         <x-ui.button :href="route('manage.classes.edit', $offering)" variant="secondary" size="sm" icon="settings" class="hidden sm:inline-flex">{{ __('Edit') }}</x-ui.button>
+        @if (auth()->user()->hasPermission('students'))
+            <x-ui.button :href="route('manage.classes.students', $offering)" variant="secondary" size="sm" icon="users">{{ __('Students') }}</x-ui.button>
+        @endif
         @if ($tab === 'schedule')
             <x-ui.button :href="route('manage.live.day.create', $offering)" variant="secondary" size="sm" icon="plus">{{ __('Add a day') }}</x-ui.button>
             <x-ui.button :href="route('manage.live.series.create', $offering)" size="sm" icon="calendar">{{ __('New schedule') }}</x-ui.button>
