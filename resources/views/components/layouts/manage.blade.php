@@ -46,7 +46,12 @@
                     @endif
                 </span>
             </x-ui.nav-link>
-        @elseif (auth()->user()->seesClassPayments())
+        @endif
+        @if (! auth()->user()->isInstructor() && auth()->user()->hasPermission('reports'))
+            <x-ui.nav-link :href="route('manage.reports.index')" icon="layout" :active="request()->routeIs('manage.reports.*')">{{ __('Money report') }}</x-ui.nav-link>
+            <x-ui.nav-link :href="route('manage.expenses.index')" icon="card" :active="request()->routeIs('manage.expenses.*')">{{ __('Expenses') }}</x-ui.nav-link>
+        @endif
+        @if (auth()->user()->seesClassPayments())
             <x-ui.nav-link :href="route('manage.class-payments')" icon="wallet" :active="request()->routeIs('manage.class-payments')">{{ __('Payments') }}</x-ui.nav-link>
         @endif
 

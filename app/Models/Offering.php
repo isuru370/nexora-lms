@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
  * A monthly class or a one-off course.
  */
 #[Fillable([
-    'teacher_id', 'instructor_id', 'type', 'delivery', 'title', 'slug', 'description', 'cover_path', 'subject', 'grade', 'medium',
+    'teacher_id', 'instructor_id', 'teacher_share', 'type', 'delivery', 'title', 'slug', 'description', 'cover_path', 'subject', 'grade', 'medium',
     'fee', 'access_days', 'old_lessons_access', 'past_lessons_access', 'grace_days',
     'is_published', 'starts_on', 'ends_on', 'sort',
 ])]
@@ -39,6 +39,7 @@ class Offering extends Model
             'access_days' => 'integer',
             'is_published' => 'boolean',
             'fee' => 'decimal:2',
+            'teacher_share' => 'decimal:2',
             'starts_on' => 'date',
             'ends_on' => 'date',
         ];

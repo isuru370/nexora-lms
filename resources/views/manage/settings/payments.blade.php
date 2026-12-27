@@ -92,6 +92,24 @@
             @error('types') <p class="mt-2 text-sm text-red-600">{{ $message }}</p> @enderror
         </x-ui.card>
 
+        @php $cats = old('categories', $expenseCategories->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'is_active' => $c->is_active])->all()); @endphp
+        <x-ui.card :title="__('Expense kinds')" :description="__('For the Expenses page (Zoom, ads, rent…).')" x-data="{ cats: @js(array_values($cats)) }">
+            <div class="space-y-2">
+                <template x-for="(c, i) in cats" :key="i">
+                    <div class="grid grid-cols-[1fr_auto] items-center gap-2">
+                        <input type="hidden" x-bind:name="`categories[${i}][id]`" x-bind:value="c.id || ''">
+                        <input type="text" x-bind:name="`categories[${i}][name]`" x-model="c.name" placeholder="{{ __('e.g. Ads') }}" maxlength="60"
+                               class="h-10 rounded-xl border-0 px-3 text-sm ring-1 ring-slate-200 focus:ring-2 focus:ring-ink-500" x-bind:class="! c.is_active && 'text-slate-400 line-through'">
+                        <label class="flex items-center gap-1.5 text-xs text-slate-600">
+                            <input type="hidden" x-bind:name="`categories[${i}][is_active]`" x-bind:value="c.is_active ? 1 : 0">
+                            <input type="checkbox" x-model="c.is_active" class="size-4 rounded border-slate-300 text-accent-600"> {{ __('On') }}
+                        </label>
+                    </div>
+                </template>
+            </div>
+            <x-ui.button type="button" variant="secondary" size="sm" icon="plus" class="mt-3" x-show="cats.length < 30" x-on:click="cats.push({ id: null, name: '', is_active: true })">{{ __('Add a kind') }}</x-ui.button>
+        </x-ui.card>
+
         <div class="flex justify-end"><x-ui.button icon="check">{{ __('Save') }}</x-ui.button></div>
     </form>
 </x-layouts.manage>
