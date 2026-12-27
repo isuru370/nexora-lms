@@ -3,17 +3,18 @@
 namespace App\Models;
 
 use App\Support\Money;
-use App\Support\Month;
 use App\Tenancy\BelongsToTeacher;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A class fee payment: a slip (checked by staff) or cash.
+ * A class fee payment: one slip (checked by the owner / assistants) or
+ * cash, for one or more classes (its lines).
  */
-#[Fillable(['teacher_id', 'enrolment_id', 'student_id', 'offering_id', 'method', 'months', 'amount', 'status',
+#[Fillable(['teacher_id', 'student_id', 'method', 'amount', 'status',
     'slip_path', 'paid_on', 'bank_ref', 'reject_reason', 'receipt_no', 'submitted_by', 'reviewed_by', 'reviewed_at'])]
 class Payment extends Model
 {
@@ -25,27 +26,25 @@ class Payment extends Model
 
     public const REJECTED = 'rejected';
 
-    /** Months a student may pay at once. */
+    /** Months a student may pay at once, for each class. */
     public const MAX_MONTHS = 3;
 
     protected function casts(): array
     {
-        return ['months' => 'array', 'amount' => 'decimal:2', 'paid_on' => 'date', 'reviewed_at' => 'datetime'];
+        return ['amount' => 'decimal:2', 'paid_on' => 'date', 'reviewed_at' => 'datetime'];
     }
 
-    public function enrolment(): BelongsTo
+    /**
+     * @return HasMany<PaymentLine, $this>
+     */
+    public function lines(): HasMany
     {
-        return $this->belongsTo(Enrolment::class);
+        return $this->hasMany(PaymentLine::class)->orderBy('id');
     }
 
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class)->withTrashed();
-    }
-
-    public function offering(): BelongsTo
-    {
-        return $this->belongsTo(Offering::class);
     }
 
     public function reviewer(): BelongsTo
@@ -56,6 +55,16 @@ class Payment extends Model
     public function scopePending(Builder $query): void
     {
         $query->where('status', self::PENDING);
+    }
+
+    /**
+     * Payments with a line in one of these classes.
+     *
+     * @param  iterable<int>  $offeringIds
+     */
+    public function scopeForClasses(Builder $query, iterable $offeringIds): void
+    {
+        $query->whereHas('lines', fn ($q) => $q->whereIn('offering_id', collect($offeringIds)->all()));
     }
 
     public function isPending(): bool
@@ -74,11 +83,11 @@ class Payment extends Model
     }
 
     /**
-     * "January, February 2027".
+     * "Chemistry (January) · Physics (January, February)".
      */
-    public function monthsLabel(): string
+    public function summary(): string
     {
-        return collect($this->months)->sort()->map(fn (string $m) => Month::label($m))->implode(', ');
+        return $this->lines->map(fn (PaymentLine $l) => $l->offering?->title.' ('.$l->monthsLabel().')')->implode(' · ');
     }
 
     public function slipIsPdf(): bool

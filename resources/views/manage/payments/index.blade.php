@@ -27,7 +27,7 @@
                 <x-ui.avatar :src="$p->student->user->photoUrl()" :initials="$p->student->user->initials()" />
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-medium text-slate-900">{{ $p->student->user->name }} <span class="font-normal text-slate-500">· {{ $p->student->student_code }}</span></p>
-                    <p class="truncate text-xs text-slate-500">{{ $p->offering->title }} · {{ $p->monthsLabel() }} · {{ $p->method === 'cash' ? __('Cash') : __('Slip') }} · {{ $p->created_at->diffForHumans() }}</p>
+                    <p class="truncate text-xs text-slate-500">{{ $p->summary() }} · {{ $p->method === 'cash' ? __('Cash') : __('Slip') }} · {{ $p->created_at->diffForHumans() }}</p>
                 </div>
                 <span class="text-sm font-semibold tabular-nums text-slate-900">{{ $p->amountLabel() }}</span>
                 @if ($p->isApproved()) <x-ui.badge color="green">{{ $p->receipt_no }}</x-ui.badge>

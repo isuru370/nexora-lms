@@ -24,12 +24,19 @@
 
             <dl class="mt-6 space-y-3 text-sm">
                 <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Student') }}</dt><dd class="text-right font-medium text-slate-900">{{ $payment->student->user->name }} · {{ $payment->student->student_code }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Class') }}</dt><dd class="text-right font-medium text-slate-900">{{ $payment->offering->title }}</dd></div>
-                <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('For') }}</dt><dd class="text-right font-medium text-slate-900">{{ $payment->monthsLabel() }}</dd></div>
                 <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Paid by') }}</dt><dd class="font-medium text-slate-900">{{ $payment->method === 'cash' ? __('Cash') : __('Bank transfer') }}</dd></div>
                 @if ($payment->bank_ref) <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Reference') }}</dt><dd class="font-medium text-slate-900">{{ $payment->bank_ref }}</dd></div> @endif
                 <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Checked by') }}</dt><dd class="font-medium text-slate-900">{{ $payment->reviewer?->name }}</dd></div>
             </dl>
+
+            <div class="mt-6 space-y-2 text-sm">
+                @foreach ($payment->lines as $line)
+                    <div class="flex justify-between gap-4 rounded-xl border-b border-slate-100 pb-2">
+                        <div class="min-w-0"><p class="font-medium text-slate-900">{{ $line->offering?->title }}</p><p class="text-xs text-slate-500">{{ $line->monthsLabel() }}</p></div>
+                        <span class="shrink-0 font-medium tabular-nums text-slate-900">{{ $line->amountLabel() }}</span>
+                    </div>
+                @endforeach
+            </div>
 
             <div class="mt-6 flex items-center justify-between rounded-2xl bg-slate-50 px-5 py-4 ring-1 ring-slate-200">
                 <span class="text-sm font-medium text-slate-600">{{ __('Amount paid') }}</span>

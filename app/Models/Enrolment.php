@@ -62,11 +62,13 @@ class Enrolment extends Model
     }
 
     /**
-     * @return HasMany<Payment, $this>
+     * This class's lines on slips / cash payments.
+     *
+     * @return HasMany<PaymentLine, $this>
      */
-    public function payments(): HasMany
+    public function paymentLines(): HasMany
     {
-        return $this->hasMany(Payment::class);
+        return $this->hasMany(PaymentLine::class);
     }
 
     /**

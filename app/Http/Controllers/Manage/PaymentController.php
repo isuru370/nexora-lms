@@ -14,8 +14,10 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Staff with the "payments" permission (a teacher: their own classes only):
- * check slips, approve / reject, take cash, print receipts.
+ * The owner and assistants with the "payments" permission: check slips,
+ * approve / reject, take cash, print receipts. Institute teachers never
+ * reach these pages (see the routes), so they never see a slip or what a
+ * student paid for another teacher's class.
  */
 class PaymentController extends Controller
 {
@@ -24,13 +26,13 @@ class PaymentController extends Controller
     public function index(Request $request): View
     {
         $status = in_array($request->query('status'), [Payment::APPROVED, Payment::REJECTED], true) ? $request->query('status') : Payment::PENDING;
-        $classes = Offering::query()->manageableBy($this->user())->orderBy('title')->get(['id', 'title']);
+        $classes = Offering::query()->orderBy('title')->get(['id', 'title']);
         $classId = (int) $request->query('class');
 
         $list = Payment::query()
-            ->whereIn('offering_id', $classId && $classes->contains('id', $classId) ? [$classId] : $classes->modelKeys())
+            ->when($classId && $classes->contains('id', $classId), fn ($q) => $q->forClasses([$classId]))
             ->where('status', $status)
-            ->with(['student.user', 'offering'])
+            ->with(['student.user', 'lines.offering'])
             ->when($status === Payment::PENDING, fn ($q) => $q->oldest('id'), fn ($q) => $q->latest('reviewed_at'))
             ->paginate(20)->withQueryString();
 
@@ -39,20 +41,17 @@ class PaymentController extends Controller
             'status' => $status,
             'classes' => $classes,
             'classId' => $classId,
-            'counts' => Payment::query()->whereIn('offering_id', $classes->modelKeys())->pending()->count(),
+            'counts' => Payment::query()->pending()->count(),
         ]);
     }
 
     public function show(Payment $payment): View
     {
-        $this->ensureMine($payment);
-
-        return view('manage.payments.show', ['payment' => $payment->load(['student.user', 'offering', 'enrolment.feeOption', 'reviewer'])]);
+        return view('manage.payments.show', ['payment' => $payment->load(['student.user', 'lines.offering', 'lines.enrolment.feeOption', 'lines.enrolment.offering', 'reviewer'])]);
     }
 
     public function slip(Payment $payment): BinaryFileResponse
     {
-        $this->ensureMine($payment);
         $path = $this->payments->slip($payment) ?? abort(404);
 
         return response()->file($path, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
@@ -60,16 +59,14 @@ class PaymentController extends Controller
 
     public function approve(Payment $payment): RedirectResponse
     {
-        $this->ensureMine($payment);
         $this->payments->approve($payment, $this->user());
 
         return redirect()->route('manage.payments.index')
-            ->with('status', __('Approved: :months for :name. Receipt :no.', ['months' => $payment->monthsLabel(), 'name' => $payment->student->user->name, 'no' => $payment->receipt_no]));
+            ->with('status', __('Approved for :name. Receipt :no.', ['name' => $payment->student->user->name, 'no' => $payment->receipt_no]));
     }
 
     public function reject(Request $request, Payment $payment): RedirectResponse
     {
-        $this->ensureMine($payment);
         $data = $request->validate(['reason' => ['required', 'string', 'max:200']]);
         $this->payments->reject($payment, $data['reason'], $this->user());
 
@@ -78,29 +75,22 @@ class PaymentController extends Controller
 
     public function cash(Request $request, Enrolment $enrolment): RedirectResponse
     {
-        abort_unless($enrolment->offering->isManageableBy($this->user()), 404);
         $data = $request->validate([
             'months' => ['required', 'array', 'min:1', 'max:'.Payment::MAX_MONTHS],
             'months.*' => ['string', 'regex:/^\d{4}-\d{2}$/'],
             'amount' => ['required', 'numeric', 'min:0', 'max:10000000'],
         ]);
 
-        $payment = $this->payments->recordCash($enrolment, $data['months'], (float) $data['amount'], $this->user());
+        $payment = $this->payments->recordCash($enrolment->load('student'), $data['months'], (float) $data['amount'], $this->user());
 
         return redirect()->route('manage.payments.receipt', $payment)->with('status', __('Cash saved. Here is the receipt.'));
     }
 
     public function receipt(Payment $payment): View
     {
-        $this->ensureMine($payment);
         abort_unless($payment->isApproved(), 404);
 
-        return view('payments.receipt', ['payment' => $payment->load(['student.user', 'offering', 'reviewer']), 'back' => route('manage.payments.show', $payment)]);
-    }
-
-    private function ensureMine(Payment $payment): void
-    {
-        abort_unless($payment->offering && $payment->offering->isManageableBy($this->user()), 404);
+        return view('payments.receipt', ['payment' => $payment->load(['student.user', 'lines.offering', 'reviewer']), 'back' => route('manage.payments.show', $payment)]);
     }
 
     private function user(): User
