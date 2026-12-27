@@ -1,5 +1,5 @@
 @php use App\Support\Money; use App\Support\Month; @endphp
-<x-layouts.manage :title="__('Expenses')" :subtitle="__('What :month cost. Together they cannot be more than its income less the teachers\' shares.', ['month' => Month::label($month)])">
+<x-layouts.manage :title="__('Expenses')" :subtitle="__('What :month cost. Together they cannot be more than its institute income.', ['month' => Month::label($month)])">
     <x-slot:actions>
         <x-ui.button :href="route('manage.reports.index', ['month' => $month])" variant="secondary" size="sm" icon="layout">{{ __('Money report') }}</x-ui.button>
     </x-slot:actions>

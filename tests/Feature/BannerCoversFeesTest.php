@@ -59,7 +59,7 @@ class BannerCoversFeesTest extends TestCase
         return array_merge([
             'title' => 'Chemistry 2027', 'subject' => 'Chemistry', 'fee' => '2,500',
             'old_lessons_access' => 'forever', 'past_lessons_access' => '0', 'grace_days' => '0', 'is_published' => '1',
-            'instructor_id' => $this->nimal->id,
+            'instructor_id' => $this->nimal->id, 'teacher_share' => '70', 'institute_share' => '30',
         ], $overrides);
     }
 

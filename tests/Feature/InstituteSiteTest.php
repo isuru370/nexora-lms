@@ -268,7 +268,7 @@ class InstituteSiteTest extends TestCase
         $this->actingAs($this->admin)->post($this->tenantUrl('savidya', 'manage/classes'), [...$form, 'instructor_id' => $outsider->id])
             ->assertSessionHasErrors('instructor_id');
 
-        $this->actingAs($this->admin)->post($this->tenantUrl('savidya', 'manage/classes'), [...$form, 'instructor_id' => $nimal->id])
+        $this->actingAs($this->admin)->post($this->tenantUrl('savidya', 'manage/classes'), [...$form, 'instructor_id' => $nimal->id, 'teacher_share' => '60', 'institute_share' => '40'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame($nimal->id, Offering::withoutGlobalScopes()->where('title', 'Physics 2027')->value('instructor_id'));

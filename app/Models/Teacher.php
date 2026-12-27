@@ -113,7 +113,7 @@ class Teacher extends Model
     /**
      * Rules the institute sets for its teachers (Settings → Teachers).
      */
-    public const TEACHER_SETTINGS = ['see_payments'];
+    public const TEACHER_SETTINGS = ['see_payments', 'see_earnings'];
 
     /**
      * Students who join now pay an admission fee once.

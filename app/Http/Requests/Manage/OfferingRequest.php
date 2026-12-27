@@ -9,6 +9,7 @@ use App\Models\Offering;
 use App\Tenancy\CurrentTeacher;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class OfferingRequest extends FormRequest
 {
@@ -73,7 +74,9 @@ class OfferingRequest extends FormRequest
             'fees.*.id' => ['nullable', 'integer'],
             'fees.*.name' => ['required', 'string', 'max:60'],
             'fees.*.amount' => ['required', 'numeric', 'min:0', 'max:1000000'],
-            'teacher_share' => $this->choosesInstructor() ? ['nullable', 'numeric', 'min:0', 'max:100'] : ['exclude'],
+            // Teacher % + institute % = 100, when the class has a teacher.
+            'teacher_share' => $this->choosesInstructor() ? ['nullable', 'required_with:instructor_id', 'numeric', 'min:0', 'max:100'] : ['exclude'],
+            'institute_share' => $this->choosesInstructor() ? ['nullable', 'required_with:instructor_id', 'numeric', 'min:0', 'max:100'] : ['exclude'],
             'instructor_id' => $this->choosesInstructor()
                 ? ['nullable', 'integer', Rule::exists('users', 'id')->where(fn ($query) => $query
                     ->where('teacher_id', app(CurrentTeacher::class)->id())
@@ -82,6 +85,23 @@ class OfferingRequest extends FormRequest
                     ->whereNull('deleted_at'))]
                 : ['exclude'],
         ];
+    }
+
+    /**
+     * The teacher's and the institute's shares add up to 100%.
+     *
+     * @return list<callable>
+     */
+    public function after(): array
+    {
+        return [function (Validator $v) {
+            if (! $this->choosesInstructor() || ! $this->filled('instructor_id') || $v->errors()->hasAny(['teacher_share', 'institute_share'])) {
+                return;
+            }
+            if (round((float) $this->input('teacher_share') + (float) $this->input('institute_share'), 2) !== 100.0) {
+                $v->errors()->add('teacher_share', __('The teacher share and the institute share must add up to 100%.'));
+            }
+        }];
     }
 
     /**
