@@ -89,8 +89,11 @@
                     :label="$isTeacher ? __('Students of their classes') : __('Students')"
                     :hint="$isTeacher ? __('See them (without mobile numbers), give a free month or temporary access, block.') : __('See all students, edit their details, give a free month or temporary access, block.')" />
                 <x-ui.toggle name="permissions[payments]" :checked="$member->permissions['payments'] ?? false"
-                    :label="__('Check and approve payments')"
-                    :hint="__('Bank slips students upload. Coming with online payments.')" />
+                    :label="$isTeacher ? __('Fees of their classes') : __('Check and approve payments')"
+                    :hint="$isTeacher ? __('Add fee options (e.g. a special offer) and give them to students. Slips are checked by the office.') : __('Bank slips students send, cash, receipts.')" />
+                <x-ui.toggle name="permissions[announcements]" :checked="$member->permissions['announcements'] ?? false"
+                    :label="__('Send announcements')"
+                    :hint="$isTeacher ? __('To their own classes, or to students of them.') : __('To every student, some classes or chosen students.')" />
             </div>
         </x-ui.card>
 

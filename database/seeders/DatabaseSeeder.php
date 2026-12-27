@@ -131,7 +131,7 @@ class DatabaseSeeder extends Seeder
                         'phone' => $data['phone'],
                         'subject_line' => 'A/L '.$data['subject'],
                         'password' => 'password',
-                        'permissions' => ['lessons' => true, 'students' => true, 'payments' => $i === 0],
+                        'permissions' => ['lessons' => true, 'students' => true, 'payments' => $i === 0, 'announcements' => true],
                     ],
                 );
 
@@ -169,7 +169,7 @@ class DatabaseSeeder extends Seeder
             User::query()->firstOrCreate(
                 ['teacher_id' => $site->id, 'email' => 'kamal@nexoralms.test'],
                 ['role' => Role::Assistant, 'name' => 'Kamal Assistant', 'phone' => '+94770000013', 'password' => 'password',
-                    'permissions' => ['lessons' => true, 'students' => true, 'payments' => true]],
+                    'permissions' => ['lessons' => true, 'students' => true, 'payments' => true, 'announcements' => true]],
             );
 
             // A few students in the two classes; one paid this month, one with a free month.

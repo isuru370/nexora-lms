@@ -34,6 +34,20 @@
         </a>
     @endif
 
+    @if ($news->isNotEmpty())
+        <section class="mt-6">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-semibold text-slate-900">{{ __('Announcements') }}</h2>
+                <a href="{{ route('student.announcements') }}" class="text-sm font-medium text-accent-700 hover:underline">{{ __('See all') }}</a>
+            </div>
+            <div class="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                @foreach ($news as $a)
+                    @include('student.partials.announcement', ['a' => $a, 'site' => $site, 'unread' => ! in_array($a->id, $newsRead, true)])
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @if ($instructors->isNotEmpty())
         <section class="mt-6">
             <h2 class="text-base font-semibold text-slate-900">{{ __('Our teachers') }}</h2>

@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasQuickLink;
 use App\Support\Month;
 use App\Tenancy\BelongsToTeacher;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One slide of the students' home page slider (max 5 per site).
@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['teacher_id', 'image_path', 'link_type', 'offering_id', 'page', 'url', 'button_text', 'starts_on', 'ends_on', 'is_active', 'sort'])]
 class Banner extends Model
 {
-    use BelongsToTeacher;
+    use BelongsToTeacher, HasQuickLink;
 
     public const MAX = 5;
 
@@ -40,14 +40,6 @@ class Banner extends Model
     }
 
     /**
-     * @return BelongsTo<Offering, $this>
-     */
-    public function offering(): BelongsTo
-    {
-        return $this->belongsTo(Offering::class);
-    }
-
-    /**
      * On, and today is within its dates (Sri Lanka date).
      */
     public function scopeShowing(Builder $query): void
@@ -67,43 +59,6 @@ class Banner extends Model
     public function imageUrl(): string
     {
         return asset('storage/'.$this->image_path);
-    }
-
-    /**
-     * Where a tap goes, or null. The class must still be published.
-     */
-    public function href(Teacher $site): ?string
-    {
-        return match ($this->link_type) {
-            'class' => $this->offering?->is_published ? route('tenant.offerings.show', $this->offering) : null,
-            'page' => match ($this->page) {
-                'all-classes' => route('tenant.home').'#classes',
-                'my-classes' => route('student.classes'),
-                'live' => route('student.live'),
-                'whatsapp' => $site->whatsapp ? 'https://wa.me/'.ltrim($site->whatsapp, '+') : null,
-                default => null,
-            },
-            'url' => $this->url ?: null,
-            default => null,
-        };
-    }
-
-    public function opensOutside(): bool
-    {
-        return $this->link_type === 'url' || ($this->link_type === 'page' && $this->page === 'whatsapp');
-    }
-
-    /**
-     * Short text for the staff list, e.g. "Class: Chemistry 2027".
-     */
-    public function linkLabel(): string
-    {
-        return match ($this->link_type) {
-            'class' => __('Class: :title', ['title' => $this->offering?->title ?? '—']),
-            'page' => self::pageLabels()[$this->page] ?? '—',
-            'url' => $this->url ?? '—',
-            default => __('No link'),
-        };
     }
 
     public function isShowingToday(): bool

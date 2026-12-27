@@ -29,7 +29,9 @@
         @if (auth()->user()->isInstructor() && $teacher->zoomMode() === 'own')
             <x-ui.nav-link :href="route('manage.my-zoom')" icon="settings" :active="request()->routeIs('manage.my-zoom*')">{{ __('My Zoom') }}</x-ui.nav-link>
         @endif
-        <x-ui.nav-link icon="megaphone" soon>{{ __('Announcements') }}</x-ui.nav-link>
+        @if (auth()->user()->hasPermission('announcements'))
+            <x-ui.nav-link :href="route('manage.announcements.index')" icon="megaphone" :active="request()->routeIs('manage.announcements.*')">{{ __('Announcements') }}</x-ui.nav-link>
+        @endif
 
         <p class="px-3 pt-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-400">{{ __('Students & money') }}</p>
         @if (auth()->user()->hasPermission('students'))

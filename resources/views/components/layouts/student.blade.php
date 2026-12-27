@@ -42,9 +42,17 @@
 
                 <div class="ml-auto flex items-center gap-1">
                     @if ($user)
-                        <span class="relative rounded-full p-2 text-slate-500" title="{{ __('Notifications') }}">
+                        @php
+                            $me = \App\Support\CurrentStudent::get();
+                            $unreadNews = $me ? app(\App\Services\Announcements\Announcements::class)->unreadCount($me) : 0;
+                        @endphp
+                        <a href="{{ route('student.announcements') }}" class="relative rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+                           title="{{ __('Announcements') }}" aria-label="{{ $unreadNews ? __(':count new announcements', ['count' => $unreadNews]) : __('Announcements') }}">
                             <x-ui.icon name="bell" class="size-5" />
-                        </span>
+                            @if ($unreadNews)
+                                <span class="absolute top-0.5 right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent-600 px-1 text-[10px] font-bold text-white ring-2 ring-white">{{ $unreadNews > 9 ? '9+' : $unreadNews }}</span>
+                            @endif
+                        </a>
 
                         <div x-data="{ open: false }" class="relative">
                             <button type="button" class="flex items-center gap-1 rounded-full p-0.5 hover:ring-2 hover:ring-slate-200" x-on:click="open = ! open" x-on:click.outside="open = false">

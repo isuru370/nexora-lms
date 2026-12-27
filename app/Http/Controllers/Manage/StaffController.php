@@ -57,7 +57,7 @@ class StaffController extends Controller
             'site' => $site,
             'member' => new User([
                 'role' => $role,
-                'permissions' => ['lessons' => true, 'students' => true, 'payments' => false],
+                'permissions' => ['lessons' => true, 'students' => true, 'payments' => false, 'announcements' => true],
             ]),
         ]);
     }
