@@ -25,36 +25,61 @@
     </x-ui.card>
 </div>
 
-<x-ui.card class="mt-6" :title="__('By class')" :description="__('A teacher\'s share is their % of the class fees (set on the class).')" :padding="false">
-    <div class="overflow-x-auto">
-        <table class="w-full min-w-[40rem] text-left text-sm">
-            <thead class="border-b border-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <tr><th class="px-5 py-3 sm:px-6">{{ __('Class') }}</th><th class="px-3 py-3 text-right">{{ __('Fees') }}</th><th class="px-3 py-3 text-right">{{ __('Extras') }}</th>
-                    <th class="px-3 py-3 text-right">{{ __('Share') }}</th><th class="px-3 py-3">{{ __('Teacher') }}</th></tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                @forelse ($p['classes'] as $c)
-                    <tr>
-                        <td class="px-5 py-3 sm:px-6"><span class="font-medium text-slate-900">{{ $c['class']?->title ?? '—' }}</span>@if ($c['class']?->instructor)<span class="block text-xs text-slate-500">{{ $c['class']->instructor->name }}</span>@endif</td>
-                        <td class="px-3 py-3 text-right tabular-nums">{{ Money::lkr($c['fees']) }}</td>
-                        <td class="px-3 py-3 text-right tabular-nums">{{ Money::lkr($c['extras']) }}</td>
-                        <td class="px-3 py-3 text-right tabular-nums">@if ($c['pct'] > 0){{ Money::lkr($c['share']) }} <span class="block text-xs text-slate-500">{{ rtrim(rtrim(number_format($c['pct'], 2), '0'), '.') }}%</span>@else — @endif</td>
-                        <td class="px-3 py-3 whitespace-nowrap">
-                            @if ($c['share'] > 0)
-                                @if ($c['payout'])
-                                    <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><x-ui.icon name="check-circle" class="size-4" />{{ __('Paid :date', ['date' => $c['payout']->paid_at->timezone(config('nexora.display_timezone'))->format('d M')]) }}</span>
-                                    @if ($actions)
-                                        <form method="POST" action="{{ route('manage.reports.unpayout', $c['class']) }}" class="inline print:hidden">@csrf @method('DELETE')<input type="hidden" name="month" value="{{ $month }}">
-                                            <button class="ml-2 text-xs text-slate-500 hover:text-red-600">{{ __('Undo') }}</button></form>
+@if ($p['teachers']->isNotEmpty())
+    <x-ui.card class="mt-6" :title="__('Teachers')" :description="__('Each teacher\'s part of what their classes collected, split when each payment came in.')" :padding="false">
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[36rem] text-left text-sm">
+                <thead class="border-b border-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr><th class="px-5 py-3 sm:px-6">{{ __('Teacher') }}</th><th class="px-3 py-3 text-right">{{ __('Collected') }}</th>
+                        <th class="px-3 py-3 text-right">{{ __('Teacher income') }}</th><th class="px-3 py-3">{{ __('Paid') }}</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach ($p['teachers'] as $t)
+                        <tr>
+                            <td class="px-5 py-3 sm:px-6"><span class="font-medium text-slate-900">{{ $t['teacher']?->name ?? '—' }}</span><span class="block text-xs text-slate-500">{{ trans_choice(':count class|:count classes', $t['classes']) }}</span></td>
+                            <td class="px-3 py-3 text-right tabular-nums">{{ Money::lkr($t['collected']) }}</td>
+                            <td class="px-3 py-3 text-right font-semibold tabular-nums text-slate-900">{{ Money::lkr($t['amount']) }}</td>
+                            <td class="px-3 py-3 whitespace-nowrap">
+                                @if ($t['payout'])
+                                    <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><x-ui.icon name="check-circle" class="size-4" />{{ __('Paid :date', ['date' => $t['payout']->paid_at->timezone(config('nexora.display_timezone'))->format('j M')]) }}</span>
+                                    @if ((float) $t['payout']->amount !== $t['amount'])
+                                        <span class="block text-[11px] text-amber-700">{{ __('Paid :paid; now :now', ['paid' => Money::lkr($t['payout']->amount), 'now' => Money::lkr($t['amount'])]) }}</span>
                                     @endif
-                                @elseif ($actions)
-                                    <form method="POST" action="{{ route('manage.reports.payout', $c['class']) }}" class="print:hidden">@csrf <input type="hidden" name="month" value="{{ $month }}">
+                                    @if ($actions && $t['teacher'])
+                                        <form method="POST" action="{{ route('manage.reports.unpayout', $t['teacher']) }}" class="inline print:hidden">@csrf @method('DELETE')<input type="hidden" name="month" value="{{ $month }}">
+                                            <button class="ml-1 text-xs text-slate-500 hover:text-red-600">{{ __('Undo') }}</button></form>
+                                    @endif
+                                @elseif ($actions && $t['teacher'] && $t['amount'] > 0)
+                                    <form method="POST" action="{{ route('manage.reports.payout', $t['teacher']) }}" class="print:hidden">@csrf <input type="hidden" name="month" value="{{ $month }}">
                                         <x-ui.button size="sm" variant="secondary" icon="check">{{ __('Mark paid') }}</x-ui.button></form>
                                 @else
                                     <span class="text-xs text-slate-500">{{ __('Not paid') }}</span>
                                 @endif
-                            @endif
-                        </td>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </x-ui.card>
+@endif
+
+<x-ui.card class="mt-6" :title="__('By class')" :padding="false">
+    <div class="overflow-x-auto">
+        <table class="w-full min-w-[44rem] text-left text-sm">
+            <thead class="border-b border-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr><th class="px-5 py-3 sm:px-6">{{ __('Class') }}</th><th class="px-3 py-3 text-right">{{ __('Fees') }}</th><th class="px-3 py-3 text-right">{{ __('Extras') }}</th>
+                    <th class="px-3 py-3 text-right">{{ __('Teacher') }}</th><th class="px-3 py-3 text-right">{{ __('Institute') }}</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @forelse ($p['classes'] as $c)
+                    <tr>
+                        <td class="px-5 py-3 sm:px-6"><span class="font-medium text-slate-900">{{ $c['class']?->title ?? '—' }}</span>@if ($c['teacher'])<span class="block text-xs text-slate-500">{{ $c['teacher']->name }}</span>@endif</td>
+                        <td class="px-3 py-3 text-right tabular-nums">{{ Money::lkr($c['fees']) }}</td>
+                        <td class="px-3 py-3 text-right tabular-nums">{{ Money::lkr($c['extras']) }}</td>
+                        <td class="px-3 py-3 text-right tabular-nums">{{ Money::lkr($c['teacher_amount']) }}
+                            @if (array_filter($c['pcts']))<span class="block text-xs text-slate-500">{{ collect($c['pcts'])->map(fn ($x) => rtrim(rtrim(number_format($x, 2), '0'), '.').'%')->implode(' / ') }}</span>@endif</td>
+                        <td class="px-3 py-3 text-right font-semibold tabular-nums text-slate-900">{{ Money::lkr($c['institute_amount']) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="px-5 py-4 text-sm text-slate-500 sm:px-6">{{ __('No class income in :month.', ['month' => Month::label($month)]) }}</td></tr>

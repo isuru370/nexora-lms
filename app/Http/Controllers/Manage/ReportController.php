@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Manage;
 
 use App\Http\Controllers\Controller;
-use App\Models\Offering;
 use App\Models\TeacherPayout;
 use App\Models\User;
 use App\Services\Money\MonthProfit;
@@ -68,14 +67,21 @@ class ReportController extends Controller
             foreach ($p['other_by_type'] as $o) {
                 $row([__('Other').': '.$o['name'], $o['amount']]);
             }
-            $row([__('Total income'), $p['total_income']], true);
+            $row([__('Total collected'), $p['total_income']], true);
             $row([]);
-            $row([__('Class'), __('Teacher'), __('Fees'), __('Extras'), __('Share %'), __('Teacher share'), __('Paid to teacher')], true);
+            $row([__('Class'), __('Teacher'), __('Fees'), __('Extras'), __('Teacher %'), __('Teacher'), __('Institute')], true);
             foreach ($p['classes'] as $c) {
-                $row([$c['class']?->title ?? '—', (string) $c['class']?->instructor?->name, $c['fees'], $c['extras'], $c['pct'], $c['share'],
-                    $c['payout'] ? $c['payout']->paid_at->timezone(config('nexora.display_timezone'))->format('Y-m-d') : '']);
+                $row([$c['class']?->title ?? '—', (string) $c['teacher']?->name, $c['fees'], $c['extras'], implode(' / ', $c['pcts']), $c['teacher_amount'], $c['institute_amount']]);
             }
-            $row([__('Teachers\' shares'), '', '', '', '', $p['shares']], true);
+            $row([]);
+            $row([__('Teacher'), __('Collected'), __('Teacher income'), __('Paid')], true);
+            foreach ($p['teachers'] as $t) {
+                $row([(string) $t['teacher']?->name, $t['collected'], $t['amount'], $t['payout'] ? $t['payout']->paid_at->timezone(config('nexora.display_timezone'))->format('Y-m-d') : '']);
+            }
+            $row([]);
+            $row([__('Total collected'), $p['total_income']], true);
+            $row([__('Teachers\' income'), $p['shares']], true);
+            $row([__('Institute income'), $p['institute_income']], true);
             $row([]);
             $row([__('Expenses'), __('LKR')], true);
             foreach ($p['expenses'] as $e) {
@@ -89,32 +95,38 @@ class ReportController extends Controller
     }
 
     /**
-     * Mark a class's teacher share for the month as paid (the amount on the report).
+     * Mark a teacher's income for the month as paid (the amount on the report).
      */
-    public function payout(Request $request, Offering $offering): RedirectResponse
+    public function payout(Request $request, User $instructor): RedirectResponse
     {
+        $this->ensureTeacher($instructor);
         $data = $request->validate(['month' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'], 'note' => ['nullable', 'string', 'max:200']]);
-        $row = collect($this->profit->for($data['month'])['classes'])->first(fn ($c) => $c['class']?->is($offering));
-        abort_unless($row && $row['share'] > 0, 422, __('There is no teacher share for this class in this month.'));
+        $row = collect($this->profit->for($data['month'])['teachers'])->first(fn ($t) => $t['teacher']?->is($instructor));
+        abort_unless($row && $row['amount'] > 0, 422, __('This teacher has no income in this month.'));
 
         /** @var User $user */
         $user = $request->user();
-        $payout = TeacherPayout::query()->updateOrCreate(['offering_id' => $offering->id, 'month' => $data['month']], [
-            'instructor_id' => $offering->instructor_id, 'amount' => $row['share'], 'note' => $data['note'] ?? null,
-            'paid_at' => now(), 'paid_by' => $user->id,
+        $payout = TeacherPayout::query()->updateOrCreate(['instructor_id' => $instructor->id, 'month' => $data['month']], [
+            'amount' => $row['amount'], 'note' => $data['note'] ?? null, 'paid_at' => now(), 'paid_by' => $user->id,
         ]);
-        AuditLogger::log('teacher.payout', $payout, ['class' => $offering->title, 'month' => $data['month'], 'amount' => $row['share']]);
+        AuditLogger::log('teacher.payout', $payout, ['teacher' => $instructor->name, 'month' => $data['month'], 'amount' => $row['amount']]);
 
-        return redirect()->route('manage.reports.index', ['month' => $data['month']])->with('status', __('Marked as paid to the teacher.'));
+        return redirect()->route('manage.reports.index', ['month' => $data['month']])->with('status', __('Marked as paid to :name.', ['name' => $instructor->name]));
     }
 
-    public function unpayout(Request $request, Offering $offering): RedirectResponse
+    public function unpayout(Request $request, User $instructor): RedirectResponse
     {
+        $this->ensureTeacher($instructor);
         $month = $this->month($request);
-        TeacherPayout::query()->where('offering_id', $offering->id)->where('month', $month)->delete();
-        AuditLogger::log('teacher.payout.undone', $offering, ['month' => $month]);
+        TeacherPayout::query()->where('instructor_id', $instructor->id)->where('month', $month)->delete();
+        AuditLogger::log('teacher.payout.undone', $instructor, ['month' => $month]);
 
         return redirect()->route('manage.reports.index', ['month' => $month])->with('status', __('Marked as not paid.'));
+    }
+
+    private function ensureTeacher(User $instructor): void
+    {
+        abort_unless($instructor->teacher_id === app(CurrentTeacher::class)->id() && $instructor->isInstructor(), 404);
     }
 
     private function month(Request $request): string

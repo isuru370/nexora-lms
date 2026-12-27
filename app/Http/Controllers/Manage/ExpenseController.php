@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * The month's spending. A month's expenses together cannot be more than
- * that month's income less the teachers' shares. Owner and assistants with
+ * that month's institute income (after the teachers' parts). Owner and assistants with
  * the "reports" permission.
  */
 class ExpenseController extends Controller
@@ -69,7 +69,7 @@ class ExpenseController extends Controller
 
             $left = $this->profit->leftToSpend($month);
             if ((float) $data['amount'] > $left) {
-                throw ValidationException::withMessages(['amount' => __('Only :left is left to spend in :month (its income less teachers\' shares and other expenses).', [
+                throw ValidationException::withMessages(['amount' => __('Only :left is left to spend in :month (its institute income less other expenses).', [
                     'left' => Money::lkr($left), 'month' => Month::label($month),
                 ])]);
             }

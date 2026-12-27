@@ -165,6 +165,13 @@ class User extends Authenticatable
      * An institute teacher may look at (not change) the payments of their
      * own classes when the institute turns it on in Settings → Teachers.
      */
+    public function seesEarnings(): bool
+    {
+        $site = app(CurrentTeacher::class)->get();
+
+        return $this->isInstructor() && $site !== null && $site->id === $this->teacher_id && $site->teacherSetting('see_earnings');
+    }
+
     public function seesClassPayments(): bool
     {
         $site = app(CurrentTeacher::class)->get();

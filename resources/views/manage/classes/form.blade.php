@@ -68,13 +68,36 @@
                 <x-ui.input name="title" :label="__('Title')" :value="$offering->title" :placeholder="__('e.g. 2027 A/L Physics Theory')" required />
 
                 @if ($instructors->isNotEmpty())
-                    <x-ui.select name="instructor_id" :label="__('Teacher')"
-                        :options="$instructors->pluck('name', 'id')->all()" :value="$offering->instructor_id"
-                        :placeholder="__('The institute (no teacher)')"
-                        :hint="__('The teacher sees and manages this class in their own panel.')" />
-                    <x-ui.input name="teacher_share" type="number" min="0" max="100" step="0.01" :label="__('Teacher share (%)')"
-                        :value="$offering->teacher_share !== null ? rtrim(rtrim((string) $offering->teacher_share, '0'), '.') : ''"
-                        :hint="__('Of the class fees, for the money report. E.g. 70. Empty: none.')" class="max-w-xs" />
+                    @php
+                        $tShare = old('teacher_share', $offering->teacher_share !== null ? rtrim(rtrim((string) $offering->teacher_share, '0'), '.') : '');
+                        $iShare = old('institute_share', $tShare !== '' ? rtrim(rtrim((string) (100 - (float) $tShare), '0'), '.') : '');
+                    @endphp
+                    <div x-data="{ teacher: @js((string) old('instructor_id', $offering->instructor_id ?? '')), t: @js((string) $tShare), i: @js((string) $iShare),
+                                   fromT() { this.i = this.t === '' ? '' : String(Math.round((100 - Number(this.t)) * 100) / 100) },
+                                   fromI() { this.t = this.i === '' ? '' : String(Math.round((100 - Number(this.i)) * 100) / 100) },
+                                   get total() { return (Number(this.t) || 0) + (Number(this.i) || 0) } }" class="space-y-5">
+                        <x-ui.select name="instructor_id" :label="__('Teacher')"
+                            :options="$instructors->pluck('name', 'id')->all()" :value="$offering->instructor_id"
+                            :placeholder="__('The institute (no teacher)')" x-model="teacher"
+                            :hint="__('The teacher sees and manages this class in their own panel.')" />
+                        <div x-show="teacher" x-cloak>
+                            <div class="grid max-w-md grid-cols-2 gap-4">
+                                <label class="block">
+                                    <span class="text-sm font-medium text-slate-700">{{ __('Teacher share') }} <span class="text-red-600">*</span></span>
+                                    <span class="relative mt-1.5 block"><input type="number" name="teacher_share" min="0" max="100" step="0.01" x-model="t" x-on:input="fromT()" x-bind:required="!! teacher"
+                                        class="h-11 w-full rounded-xl border-0 pr-9 pl-3.5 text-[15px] ring-1 ring-slate-200 focus:ring-2 focus:ring-ink-500"><span class="absolute top-2.5 right-3.5 text-slate-400">%</span></span>
+                                </label>
+                                <label class="block">
+                                    <span class="text-sm font-medium text-slate-700">{{ __('Institute share') }} <span class="text-red-600">*</span></span>
+                                    <span class="relative mt-1.5 block"><input type="number" name="institute_share" min="0" max="100" step="0.01" x-model="i" x-on:input="fromI()" x-bind:required="!! teacher"
+                                        class="h-11 w-full rounded-xl border-0 pr-9 pl-3.5 text-[15px] ring-1 ring-slate-200 focus:ring-2 focus:ring-ink-500"><span class="absolute top-2.5 right-3.5 text-slate-400">%</span></span>
+                                </label>
+                            </div>
+                            <p class="mt-1.5 text-sm" x-bind:class="total === 100 ? 'text-slate-500' : 'text-red-600'"
+                               x-text="total === 100 ? @js(__('Each payment for this class is split like this when it comes in (fees and extras).')) : @js(__('The two must add up to 100%.')) + ' (' + total + '%)'"></p>
+                            @error('teacher_share') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
                 @endif
 
                 <div class="grid gap-5 sm:grid-cols-3">

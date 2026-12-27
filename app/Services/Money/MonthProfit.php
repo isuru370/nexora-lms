@@ -3,22 +3,22 @@
 namespace App\Services\Money;
 
 use App\Models\Expense;
+use App\Models\IncomeSplit;
 use App\Models\Offering;
 use App\Models\PaymentLine;
-use App\Models\Receipt;
 use App\Models\TeacherPayout;
+use App\Models\User;
 use App\Support\Month;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * A month's money, by the day it came in (receipts) and the month an
- * expense counts in:
+ * A month's money, from the splits written when each receipt was made:
  *
- *   income   class fees (per class), admission, class extras, other income
- * − shares   each institute teacher's % of their class's fees
- * − expenses by category
- * = profit
+ *   collected        everything students and others paid
+ *   teachers         each teacher's part of their classes' fees and extras
+ *   institute        the rest, with admission and other income
+ *   − expenses       by kind
+ *   = profit         institute income less expenses
  *
  * Voided receipts and expenses are left out.
  */
@@ -29,29 +29,31 @@ class MonthProfit
      */
     public function for(string $month): array
     {
-        $tz = config('nexora.display_timezone');
-        $start = CarbonImmutable::createFromFormat('!Y-m', $month, $tz)->startOfMonth();
+        $splits = IncomeSplit::query()->valid()->where('month', $month)
+            ->get(['id', 'kind', 'offering_id', 'instructor_id', 'amount', 'teacher_pct', 'teacher_amount', 'institute_amount', 'payment_line_id']);
 
-        $lines = PaymentLine::query()
-            ->whereHas('payment.receipt', fn ($q) => $q->valid()->whereBetween('issued_at', [$start->utc(), $start->endOfMonth()->utc()]))
-            ->get(['id', 'kind', 'offering_id', 'income_type_id', 'label', 'amount']);
+        $classes = Offering::query()->whereIn('id', $splits->pluck('offering_id')->filter()->unique())->get(['id', 'title', 'instructor_id'])->keyBy('id');
+        $people = User::query()->whereIn('id', $splits->pluck('instructor_id')->filter()->unique())->get(['id', 'name'])->keyBy('id');
+        $payouts = TeacherPayout::query()->where('month', $month)->with('payer:id,name')->get()->keyBy('instructor_id');
+        $labels = PaymentLine::query()->whereIn('id', $splits->where('kind', PaymentLine::INCOME)->pluck('payment_line_id'))->pluck('label', 'id');
 
-        $classIds = $lines->pluck('offering_id')->filter()->unique();
-        $classes = Offering::query()->whereIn('id', $classIds)->with('instructor:id,name')->get()->keyBy('id');
-        $payouts = TeacherPayout::query()->where('month', $month)->with('payer:id,name')->get()->keyBy('offering_id');
+        $perClass = $splits->whereNotNull('offering_id')->groupBy('offering_id')->map(fn (Collection $g, $id) => [
+            'class' => $classes->get($id),
+            'teacher' => $people->get($g->firstWhere('instructor_id')?->instructor_id),
+            'fees' => (float) $g->where('kind', PaymentLine::CLASS_FEE)->sum('amount'),
+            'extras' => (float) $g->where('kind', PaymentLine::ITEM)->sum('amount'),
+            'pcts' => $g->pluck('teacher_pct')->map(fn ($p) => (float) $p)->unique()->sort()->values()->all(),
+            'teacher_amount' => (float) $g->sum('teacher_amount'),
+            'institute_amount' => (float) $g->sum('institute_amount'),
+        ])->sortByDesc(fn ($r) => $r['fees'] + $r['extras'])->values();
 
-        // Per class: fees, extras, the teacher's share.
-        $perClass = $classIds->map(function ($id) use ($lines, $classes, $payouts) {
-            $class = $classes->get($id);
-            $fees = (float) $lines->where('offering_id', $id)->where('kind', PaymentLine::CLASS_FEE)->sum('amount');
-            $extras = (float) $lines->where('offering_id', $id)->where('kind', PaymentLine::ITEM)->sum('amount');
-            $pct = $class?->instructor_id && $class->teacher_share !== null ? (float) $class->teacher_share : 0.0;
-
-            return [
-                'class' => $class, 'fees' => $fees, 'extras' => $extras, 'pct' => $pct,
-                'share' => round($fees * $pct / 100, 2), 'payout' => $payouts->get($id),
-            ];
-        })->sortByDesc(fn ($r) => $r['fees'] + $r['extras'])->values();
+        $perTeacher = $splits->whereNotNull('instructor_id')->groupBy('instructor_id')->map(fn (Collection $g, $id) => [
+            'teacher' => $people->get($id),
+            'classes' => $g->pluck('offering_id')->unique()->count(),
+            'collected' => (float) $g->sum('amount'),
+            'amount' => (float) $g->sum('teacher_amount'),
+            'payout' => $payouts->get($id),
+        ])->sortByDesc('amount')->values();
 
         $expenses = Expense::query()->valid()->where('month', $month)->with('category:id,name')->get();
         $byCategory = $expenses->groupBy('expense_category_id')->map(fn (Collection $g) => [
@@ -59,38 +61,63 @@ class MonthProfit
         ])->sortByDesc('amount')->values();
 
         $income = [
-            'class_fees' => (float) $lines->where('kind', PaymentLine::CLASS_FEE)->sum('amount'),
-            'admission' => (float) $lines->where('kind', PaymentLine::ADMISSION)->sum('amount'),
-            'extras' => (float) $lines->where('kind', PaymentLine::ITEM)->sum('amount'),
-            'other' => (float) $lines->where('kind', PaymentLine::INCOME)->sum('amount'),
+            'class_fees' => (float) $splits->where('kind', PaymentLine::CLASS_FEE)->sum('amount'),
+            'admission' => (float) $splits->where('kind', PaymentLine::ADMISSION)->sum('amount'),
+            'extras' => (float) $splits->where('kind', PaymentLine::ITEM)->sum('amount'),
+            'other' => (float) $splits->where('kind', PaymentLine::INCOME)->sum('amount'),
         ];
-        $otherByType = $lines->where('kind', PaymentLine::INCOME)->groupBy(fn ($l) => $l->label ?? __('Other'))
+        $otherByType = $splits->where('kind', PaymentLine::INCOME)->groupBy(fn ($s) => $labels[$s->payment_line_id] ?? __('Other'))
             ->map(fn ($g, $name) => ['name' => $name, 'amount' => (float) $g->sum('amount')])->values();
 
-        $totalIncome = array_sum($income);
-        $shares = (float) $perClass->sum('share');
+        $collected = (float) $splits->sum('amount');
+        $teachers = (float) $splits->sum('teacher_amount');
+        $institute = (float) $splits->sum('institute_amount');
         $spent = (float) $expenses->sum('amount');
 
         return [
             'month' => $month,
             'income' => $income,
             'other_by_type' => $otherByType,
-            'total_income' => $totalIncome,
+            'total_income' => $collected,
+            'shares' => $teachers,
+            'institute_income' => $institute,
             'classes' => $perClass,
-            'shares' => $shares,
+            'teachers' => $perTeacher,
             'expenses' => $byCategory,
             'total_expenses' => $spent,
-            'profit' => round($totalIncome - $shares - $spent, 2),
-            'receipts' => Receipt::query()->valid()->whereBetween('issued_at', [$start->utc(), $start->endOfMonth()->utc()])->count(),
+            'profit' => round($institute - $spent, 2),
         ];
     }
 
     /**
-     * What can still be spent in this month: income − shares − expenses so far.
+     * What can still be spent in this month: institute income − expenses so far.
      */
     public function leftToSpend(string $month): float
     {
         return max(0, $this->for($month)['profit']);
+    }
+
+    /**
+     * One teacher's month: per class, what came in and their part.
+     *
+     * @return array{rows: Collection<int, array<string, mixed>>, total: float, payout: ?TeacherPayout}
+     */
+    public function forTeacher(User $teacher, string $month): array
+    {
+        $splits = IncomeSplit::query()->valid()->where('month', $month)->where('instructor_id', $teacher->id)->with('offering:id,title')->get();
+
+        return [
+            'rows' => $splits->groupBy('offering_id')->map(fn (Collection $g) => [
+                'class' => $g->first()->offering,
+                'fees' => (float) $g->where('kind', PaymentLine::CLASS_FEE)->sum('amount'),
+                'extras' => (float) $g->where('kind', PaymentLine::ITEM)->sum('amount'),
+                'pcts' => $g->pluck('teacher_pct')->map(fn ($p) => (float) $p)->unique()->sort()->values()->all(),
+                'amount' => (float) $g->sum('teacher_amount'),
+                'payments' => $g->pluck('receipt_id')->unique()->count(),
+            ])->sortByDesc('amount')->values(),
+            'total' => (float) $splits->sum('teacher_amount'),
+            'payout' => TeacherPayout::query()->where('instructor_id', $teacher->id)->where('month', $month)->first(),
+        ];
     }
 
     /**

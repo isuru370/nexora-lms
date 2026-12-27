@@ -179,7 +179,10 @@ class OfferingController extends Controller
 
     private function normalise(array $data, OfferingType $type): array
     {
-        unset($data['type'], $data['cover'], $data['remove_cover'], $data['fees'], $data['schedule']);
+        unset($data['type'], $data['cover'], $data['remove_cover'], $data['fees'], $data['schedule'], $data['institute_share']);
+        if (array_key_exists('instructor_id', $data) && empty($data['instructor_id'])) {
+            $data['teacher_share'] = null; // no teacher: all to the institute
+        }
 
         if (($data['delivery'] ?? null) === 'live') {
             // Set from the class days (LiveSchedule::syncClassDates).

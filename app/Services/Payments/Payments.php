@@ -13,6 +13,7 @@ use App\Models\Receipt;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\Money\IncomeSplitter;
 use App\Support\AuditLogger;
 use App\Support\Month;
 use App\Tenancy\CurrentTeacher;
@@ -39,7 +40,7 @@ class Payments
 {
     public const DISK = 'local';
 
-    public function __construct(private CurrentTeacher $current) {}
+    public function __construct(private CurrentTeacher $current, private IncomeSplitter $splitter) {}
 
     // ---------------------------------------------------------------- what is open to pay
 
@@ -259,6 +260,7 @@ class Payments
         DB::transaction(function () use ($receipt, $reason, $by) {
             $payment = $receipt->payment()->with('lines')->lockForUpdate()->firstOrFail();
             $receipt->update(['voided_at' => now(), 'voided_by' => $by->id, 'void_reason' => $reason]);
+            $this->splitter->void($receipt);
             $payment->update(['status' => Payment::VOID]);
 
             PaymentPeriod::query()->where('payment_id', $payment->id)->where('source', PaymentPeriod::SOURCE_PAYMENT)->delete();
@@ -406,6 +408,7 @@ class Payments
             'method' => $payment->method, 'issued_at' => now(), 'issued_by' => $by->id,
         ]);
         $payment->forceFill(['receipt_no' => $receipt->receipt_no])->save();
+        $this->splitter->split($receipt->setRelation('payment', $payment));
 
         return $receipt;
     }

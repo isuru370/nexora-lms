@@ -141,6 +141,7 @@ Route::middleware('tenant')->group(function () {
 
         // An institute teacher: their classes' payments, read only (Settings → Teachers).
         Route::get('class-payments', [Manage\ClassPaymentController::class, 'index'])->middleware(['auth', 'role:instructor'])->name('class-payments');
+        Route::get('earnings', Manage\EarningsController::class)->middleware(['auth', 'role:instructor'])->name('earnings');
 
         // Slips, approve / reject, cash, receipts: the owner and assistants only.
         Route::middleware(['auth', 'role:teacher,assistant', 'permission:payments'])->group(function () {
@@ -172,8 +173,8 @@ Route::middleware('tenant')->group(function () {
             Route::get('reports', [Manage\ReportController::class, 'index'])->name('reports.index');
             Route::get('reports/print', [Manage\ReportController::class, 'print'])->name('reports.print');
             Route::get('reports/excel', [Manage\ReportController::class, 'export'])->middleware('throttle:20,1')->name('reports.excel');
-            Route::post('reports/payouts/{offering}', [Manage\ReportController::class, 'payout'])->name('reports.payout');
-            Route::delete('reports/payouts/{offering}', [Manage\ReportController::class, 'unpayout'])->name('reports.unpayout');
+            Route::post('reports/payouts/{instructor}', [Manage\ReportController::class, 'payout'])->name('reports.payout');
+            Route::delete('reports/payouts/{instructor}', [Manage\ReportController::class, 'unpayout'])->name('reports.unpayout');
         });
 
         // Class extras (seminar, tute, paper): like fee options, by anyone with "payments" (a teacher: own classes).
