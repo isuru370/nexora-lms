@@ -4,14 +4,17 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Enums\EnrolmentStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Announcement;
 use App\Models\Enrolment;
 use App\Models\Offering;
 use App\Models\Payment;
 use App\Models\PaymentPeriod;
 use App\Services\Access\AccessService;
+use App\Services\Announcements\Announcements;
 use App\Services\Payments\Payments;
 use App\Support\CurrentStudent;
 use App\Support\Month;
+use App\Tenancy\CurrentTeacher;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -51,6 +54,12 @@ class OfferingController extends Controller
             ]),
             'lessonsCount' => $lessons->count(),
             'pay' => $this->payBox($enrolment, $offering),
+            // This class's announcements, for a student in it.
+            'news' => $student && $enrolment?->status === EnrolmentStatus::Active
+                ? app(Announcements::class)->feed($student)->where('audience', Announcement::CLASSES)
+                    ->whereHas('classes', fn ($q) => $q->where('offerings.id', $offering->id))->with('offering')->limit(3)->get()
+                : collect(),
+            'site' => app(CurrentTeacher::class)->require(),
         ]);
     }
 

@@ -67,6 +67,15 @@
         </div>
     </section>
 
+    @if ($news->isNotEmpty())
+        <section class="mt-6 space-y-3">
+            <h2 class="text-base font-semibold text-slate-900">{{ __('Announcements') }}</h2>
+            @foreach ($news as $a)
+                @include('student.partials.announcement', ['a' => $a, 'site' => $site])
+            @endforeach
+        </section>
+    @endif
+
     @if ($pay)
         @include('student.partials.pay-box', ['pay' => $pay, 'offering' => $offering])
     @endif

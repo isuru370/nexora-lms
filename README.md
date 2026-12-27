@@ -165,6 +165,15 @@ Zoom links and passcodes are stored encrypted.
 - **On your own computer:** with `APP_ENV=local`, a site without keys uses `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` (and `ZOOM_WEBHOOK_SECRET`) from `.env`. Never on the server. Never commit real keys.
 - A free (Basic) Zoom account limits meetings to 40 minutes; real classes need a paid Zoom user (way 1 or 3), or one per teacher teaching at the same time (way 2).
 
+## Announcements
+
+- **Who sends:** anyone with the **`announcements`** permission (the owner always). Owner / assistants: **every student**, **some classes**, or **chosen students** (one or a few, up to 200, found by name or student number; no phone numbers in the search). An institute teacher: only **their own classes**, or students of them, and sees / changes only their own. Existing institute teachers got the permission in migration `000018`; for new ones it is on by default.
+- **What:** title, message (links clickable, new lines kept; text is escaped), an optional picture (kept whole, max 1600 px), an optional button like a banner's (a class, a page, any link), **pin**, **show from** (schedule) and **show until**.
+- **Students:** the **bell** counts unread; **Announcements** page (opening it marks them read); the home page shows the pinned / newest 3; a class page shows that class's. A class announcement reaches students active in the class now, including ones who join later.
+- **Staff:** Announcements menu: list with *Showing / Scheduled / Ended* and *read / reached*; a page per announcement with the student view and the read count. **Send a message** on a student's page starts one to that student.
+- In the app only for now; SMS (and push in the student app) can be added on top later.
+- Tables: `announcements`, `announcement_offering`, `announcement_student`, `announcement_reads`.
+
 ## Class fee payments (students)
 
 - **Fees:** a class has its fee and **Other fees** (e.g. *Special offer 1,500*, *Free card 0*). Setting them and giving a student a fee option (also while adding them to a class): anyone with the **`payments`** permission; an institute teacher with it, for **their own classes** only.

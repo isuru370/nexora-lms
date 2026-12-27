@@ -122,7 +122,7 @@ class User extends Authenticatable
      *            (an institute teacher: only students of their own classes)
      *  payments  check and approve fee payments (Phase 3)
      */
-    public const PERMISSIONS = ['lessons', 'students', 'payments'];
+    public const PERMISSIONS = ['lessons', 'students', 'payments', 'announcements'];
 
     /**
      * Institute teachers do not see students' (or parents') mobile numbers

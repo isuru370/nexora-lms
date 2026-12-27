@@ -133,6 +133,12 @@ Route::middleware('tenant')->group(function () {
 
         // Students (owner, or staff with the "students" permission; an
         // institute teacher sees only students of their own classes)
+        // Announcements to students (a teacher: their own classes).
+        Route::middleware(['auth', 'role:teacher,assistant,instructor', 'permission:announcements'])->group(function () {
+            Route::get('announcements/students', [Manage\AnnouncementController::class, 'students'])->middleware('throttle:60,1')->name('announcements.students');
+            Route::resource('announcements', Manage\AnnouncementController::class);
+        });
+
         // An institute teacher: their classes' payments, read only (Settings → Teachers).
         Route::get('class-payments', [Manage\ClassPaymentController::class, 'index'])->middleware(['auth', 'role:instructor'])->name('class-payments');
 
@@ -246,6 +252,8 @@ Route::middleware('tenant')->group(function () {
         Route::get('pay', [Student\PaymentController::class, 'create'])->name('student.pay');
         Route::post('pay', [Student\PaymentController::class, 'store'])->middleware('throttle:10,1')->name('student.pay.store');
         Route::get('payments', [Student\PaymentController::class, 'index'])->name('student.payments');
+        Route::get('announcements', [Student\AnnouncementController::class, 'index'])->name('student.announcements');
+        Route::get('announcements/{announcement}', [Student\AnnouncementController::class, 'show'])->name('student.announcements.show');
         Route::get('payments/{payment}/slip', [Student\PaymentController::class, 'slip'])->name('student.payments.slip');
         Route::get('payments/{payment}/receipt', [Student\PaymentController::class, 'receipt'])->name('student.payments.receipt');
     });

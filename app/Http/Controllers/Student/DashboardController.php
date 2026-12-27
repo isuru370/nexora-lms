@@ -10,6 +10,7 @@ use App\Models\LessonView;
 use App\Models\Offering;
 use App\Models\User;
 use App\Services\Access\AccessService;
+use App\Services\Announcements\Announcements;
 use App\Support\CurrentStudent;
 use App\Tenancy\CurrentTeacher;
 use Illuminate\Http\Request;
@@ -33,6 +34,9 @@ class DashboardController extends Controller
         return view('student.dashboard', [
             'site' => $site,
             'banners' => Banner::query()->showing()->ordered()->with('offering')->get(),
+            // Pinned first, then the newest: up to 3.
+            'news' => $news = $student ? app(Announcements::class)->feed($student)->with('offering')->limit(3)->get() : collect(),
+            'newsRead' => $student ? app(Announcements::class)->readIds($student, $news->pluck('id')) : [],
             // Institute teachers with a published class, for the teachers row.
             'instructors' => $site->isInstitute()
                 ? User::query()->where('teacher_id', $site->id)->where('role', Role::Instructor->value)->where('status', 'active')

@@ -130,6 +130,14 @@ class TeacherMedia
         return $this->save($teacher, 'banner', $this->cropTo($this->load($file), 1600, 500), 'jpg');
     }
 
+    /**
+     * An announcement's picture: kept whole, at most 1600 px wide or high.
+     */
+    public function storeAnnouncementImage(Teacher $teacher, UploadedFile $file): string
+    {
+        return $this->save($teacher, 'announcement', $this->fitInside($this->load($file), 1600), 'jpg');
+    }
+
     public function deleteFile(?string $path): void
     {
         if ($path) {

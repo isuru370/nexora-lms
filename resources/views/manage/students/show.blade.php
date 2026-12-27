@@ -22,6 +22,11 @@
 @endphp
 
 <x-layouts.manage :title="$user->name" :subtitle="$student->student_code">
+    @if (auth()->user()->hasPermission('announcements'))
+        <x-slot:actions>
+            <x-ui.button :href="route('manage.announcements.create', ['student' => $student->id])" variant="secondary" size="sm" icon="megaphone">{{ __('Send a message') }}</x-ui.button>
+        </x-slot:actions>
+    @endif
     <div class="grid gap-6 lg:grid-cols-[22rem_1fr]">
         {{-- Left: details --}}
         <div class="space-y-6">
