@@ -67,6 +67,10 @@
         </div>
     </section>
 
+    @if ($pay)
+        @include('student.partials.pay-box', ['pay' => $pay, 'offering' => $offering])
+    @endif
+
     @if ($offering->description)
         <x-ui.card class="mt-6" :title="__('About')">
             <p class="whitespace-pre-line text-sm leading-relaxed text-slate-600">{{ $offering->description }}</p>

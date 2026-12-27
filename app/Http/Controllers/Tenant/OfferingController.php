@@ -2,9 +2,14 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Enums\EnrolmentStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Enrolment;
 use App\Models\Offering;
+use App\Models\Payment;
+use App\Models\PaymentPeriod;
 use App\Services\Access\AccessService;
+use App\Services\Payments\Payments;
 use App\Support\CurrentStudent;
 use App\Support\Month;
 use Illuminate\Http\Request;
@@ -45,6 +50,38 @@ class OfferingController extends Controller
                 'access' => $access->decide($enrolment, $lesson, $offering),
             ]),
             'lessonsCount' => $lessons->count(),
+            'pay' => $this->payBox($enrolment, $offering),
         ]);
+    }
+
+    /**
+     * The student's months and payments for this class: last month, this
+     * month and the next two, each paid / free / waiting / to pay.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function payBox(?Enrolment $enrolment, Offering $offering): ?array
+    {
+        if (! $enrolment || $enrolment->status !== EnrolmentStatus::Active || ! $offering->isClass() || $enrolment->isFree()) {
+            return null;
+        }
+
+        $current = Month::current();
+        $window = [Month::previous($current), $current, Month::next($current)];
+        $periods = $enrolment->periods()->whereIn('month', $window)->pluck('source', 'month');
+        $payments = $enrolment->payments()->latest('id')->limit(5)->get();
+        $waiting = $payments->where('status', Payment::PENDING)->pluck('months')->flatten()->all();
+
+        return [
+            'months' => collect($window)->mapWithKeys(fn (string $m) => [$m => match (true) {
+                $periods->get($m) === PaymentPeriod::SOURCE_FREE => 'free',
+                $periods->has($m) => 'paid',
+                in_array($m, $waiting, true) => 'waiting',
+                default => 'due',
+            }]),
+            'payments' => $payments,
+            'canPay' => app(Payments::class)->payableMonths($enrolment) !== [],
+            'fee' => $enrolment->feeAmount(),
+        ];
     }
 }

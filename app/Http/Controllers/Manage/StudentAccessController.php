@@ -32,7 +32,14 @@ class StudentAccessController extends Controller
         $this->ensureStudentVisible($student);
 
         $enrolment = Enrolment::query()->firstOrNew(['student_id' => $student->id, 'offering_id' => $offering->id]);
-        $enrolment->fill(['status' => EnrolmentStatus::Active, 'enrolled_at' => $enrolment->enrolled_at ?? now()])->save();
+        $enrolment->fill(['status' => EnrolmentStatus::Active, 'enrolled_at' => $enrolment->enrolled_at ?? now()]);
+
+        // A fee option of this class, chosen while adding (money: "payments" permission).
+        $feeId = (int) $request->input('offering_fee_id');
+        if ($feeId && $this->user()->hasPermission('payments') && $offering->fees()->whereKey($feeId)->exists()) {
+            $enrolment->offering_fee_id = $feeId;
+        }
+        $enrolment->save();
         AuditLogger::log('enrolment.added_by_staff', $enrolment, ['offering' => $offering->title]);
 
         return back()->with('status', __(':name was added to :class.', ['name' => $student->user->name, 'class' => $offering->title]));
@@ -54,12 +61,13 @@ class StudentAccessController extends Controller
 
     /**
      * The fee this student pays in this class: the class fee or one of the
-     * class's other fees (owner and assistants only: it is about money).
+     * class's other fees (anyone with the "payments" permission; a teacher:
+     * their own classes).
      */
     public function fee(Request $request, Enrolment $enrolment): RedirectResponse
     {
         $this->ensureManageable($enrolment);
-        abort_if($this->user()->isInstructor(), 403);
+        abort_unless($this->user()->hasPermission('payments'), 403);
 
         $data = $request->validate([
             'offering_fee_id' => ['nullable', 'integer', Rule::exists('offering_fees', 'id')->where('offering_id', $enrolment->offering_id)],

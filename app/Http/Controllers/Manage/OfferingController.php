@@ -225,7 +225,7 @@ class OfferingController extends Controller
             $this->media->removeCover($offering);
         }
 
-        if ($this->user()->isInstructor() || ! $request->has('fees_sent')) {
+        if (! $this->user()->hasPermission('payments') || ! $request->has('fees_sent')) {
             return;
         }
 

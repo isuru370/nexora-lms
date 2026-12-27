@@ -9,6 +9,7 @@ use App\Models\Offering;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\Auth\PasswordLinks;
+use App\Services\Payments\Payments;
 use App\Services\Students\MonthStatus;
 use App\Services\Teachers\TeacherMedia;
 use App\Support\AuditLogger;
@@ -81,14 +82,15 @@ class StudentController extends Controller
         ]);
     }
 
-    public function show(Student $student, MonthStatus $months): View
+    public function show(Student $student, MonthStatus $months, Payments $payments): View
     {
         $user = $this->ensureVisible($student);
-        $manageable = Offering::query()->manageableBy($user)->get();
+        $manageable = Offering::query()->manageableBy($user)->with('fees')->get();
 
         $enrolments = $student->enrolments()
             ->whereIn('offering_id', $manageable->pluck('id'))
-            ->with(['offering.instructor', 'offering.fees', 'feeOption', 'periods', 'overrides' => fn ($q) => $q->latest('id')])
+            ->with(['offering.instructor', 'offering.fees', 'feeOption', 'periods', 'overrides' => fn ($q) => $q->latest('id'),
+                'payments' => fn ($q) => $q->latest('id')->limit(5)])
             ->latest('id')
             ->get();
 
@@ -101,6 +103,11 @@ class StudentController extends Controller
             'joinable' => $manageable->whereNotIn('id', $student->enrolments()->pluck('offering_id'))->sortBy('title'),
             'showContacts' => $user->seesStudentContacts(),
             'canEdit' => ! $user->isInstructor(),
+            // Money: fees and cash, for anyone with the "payments" permission (a teacher: own classes).
+            'canMoney' => $user->hasPermission('payments'),
+            'payable' => $user->hasPermission('payments')
+                ? $enrolments->mapWithKeys(fn (Enrolment $e) => [$e->id => $e->offering->isClass() && ! $e->isFree() && $e->status === EnrolmentStatus::Active ? $payments->payableMonths($e) : []])
+                : collect(),
             'isOwner' => $user->isOwner(),
             'resetLink' => session('reset_link'),
         ]);

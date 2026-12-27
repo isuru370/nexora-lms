@@ -108,7 +108,7 @@
             </div>
         </x-ui.card>
 
-        @if (! auth()->user()->isInstructor())
+        @if (auth()->user()->hasPermission('payments'))
             @php
                 $feeRows = old('fees', $offering->exists
                     ? $offering->fees->map(fn ($f) => ['id' => $f->id, 'name' => $f->name, 'amount' => rtrim(rtrim((string) $f->amount, '0'), '.')])->all()

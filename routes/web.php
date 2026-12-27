@@ -133,6 +133,16 @@ Route::middleware('tenant')->group(function () {
 
         // Students (owner, or staff with the "students" permission; an
         // institute teacher sees only students of their own classes)
+        Route::middleware(['auth', 'role:teacher,assistant,instructor', 'permission:payments'])->group(function () {
+            Route::get('payments', [Manage\PaymentController::class, 'index'])->name('payments.index');
+            Route::get('payments/{payment}', [Manage\PaymentController::class, 'show'])->name('payments.show');
+            Route::get('payments/{payment}/slip', [Manage\PaymentController::class, 'slip'])->name('payments.slip');
+            Route::get('payments/{payment}/receipt', [Manage\PaymentController::class, 'receipt'])->name('payments.receipt');
+            Route::put('payments/{payment}/approve', [Manage\PaymentController::class, 'approve'])->name('payments.approve');
+            Route::put('payments/{payment}/reject', [Manage\PaymentController::class, 'reject'])->name('payments.reject');
+            Route::post('enrolments/{enrolment}/cash', [Manage\PaymentController::class, 'cash'])->name('payments.cash');
+        });
+
         Route::middleware(['auth', 'role:teacher,assistant,instructor', 'permission:students'])->group(function () {
             Route::get('students', [Manage\StudentController::class, 'index'])->name('students.index');
             Route::get('students/{student}', [Manage\StudentController::class, 'show'])->name('students.show');
@@ -163,6 +173,8 @@ Route::middleware('tenant')->group(function () {
             Route::get('settings/zoom', [Manage\SettingsController::class, 'zoom'])->name('settings.zoom.edit');
             Route::put('settings', [Manage\SettingsController::class, 'update'])->name('settings.update');
             Route::put('settings/zoom', [Manage\ZoomSettingsController::class, 'update'])->name('settings.zoom');
+            Route::get('settings/payments', [Manage\PaymentSettingsController::class, 'edit'])->name('settings.payments');
+            Route::put('settings/payments', [Manage\PaymentSettingsController::class, 'update'])->name('settings.payments.update');
             Route::get('settings/billing', [Manage\BillingController::class, 'show'])->name('billing');
             Route::put('settings/billing/cycle', [Manage\BillingController::class, 'cycle'])->name('billing.cycle');
             Route::get('terms', [Manage\TermsController::class, 'show'])->name('terms');
@@ -225,5 +237,10 @@ Route::middleware('tenant')->group(function () {
         Route::get('live', [Student\LiveController::class, 'index'])->name('student.live');
         Route::get('live/{session}/join', [Student\LiveController::class, 'join'])->middleware('throttle:20,1')->name('student.live.join');
         Route::post('classes/{offering:slug}/enrol', [Student\EnrolmentController::class, 'store'])->name('student.enrol');
+        Route::get('classes/{offering:slug}/pay', [Student\PaymentController::class, 'create'])->name('student.pay');
+        Route::post('classes/{offering:slug}/pay', [Student\PaymentController::class, 'store'])->middleware('throttle:10,1')->name('student.pay.store');
+        Route::get('payments', [Student\PaymentController::class, 'index'])->name('student.payments');
+        Route::get('payments/{payment}/slip', [Student\PaymentController::class, 'slip'])->name('student.payments.slip');
+        Route::get('payments/{payment}/receipt', [Student\PaymentController::class, 'receipt'])->name('student.payments.receipt');
     });
 });

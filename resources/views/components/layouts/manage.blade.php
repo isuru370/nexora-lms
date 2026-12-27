@@ -35,7 +35,19 @@
         @if (auth()->user()->hasPermission('students'))
             <x-ui.nav-link :href="route('manage.students.index')" icon="users" :active="request()->routeIs('manage.students.*')">{{ __('Students') }}</x-ui.nav-link>
         @endif
-        <x-ui.nav-link icon="wallet" soon>{{ __('Payments') }}</x-ui.nav-link>
+        @if (auth()->user()->hasPermission('payments'))
+            @php
+                $pendingSlips = \App\Models\Payment::query()->pending()
+                    ->whereIn('offering_id', \App\Models\Offering::query()->manageableBy(auth()->user())->select('id'))->count();
+            @endphp
+            <x-ui.nav-link :href="route('manage.payments.index')" icon="wallet" :active="request()->routeIs('manage.payments.*')">
+                <span class="flex items-center justify-between gap-2">{{ __('Payments') }}
+                    @if ($pendingSlips)
+                        <span class="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-amber-950">{{ $pendingSlips }}</span>
+                    @endif
+                </span>
+            </x-ui.nav-link>
+        @endif
 
         <p class="px-3 pt-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-400">{{ __('Site') }}</p>
         <x-ui.nav-link :href="route('tenant.home')" icon="external" target="_blank">{{ __('View my site') }}</x-ui.nav-link>
