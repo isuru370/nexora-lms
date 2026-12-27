@@ -165,6 +165,14 @@ Zoom links and passcodes are stored encrypted.
 - **On your own computer:** with `APP_ENV=local`, a site without keys uses `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` (and `ZOOM_WEBHOOK_SECRET`) from `.env`. Never on the server. Never commit real keys.
 - A free (Basic) Zoom account limits meetings to 40 minutes; real classes need a paid Zoom user (way 1 or 3), or one per teacher teaching at the same time (way 2).
 
+## Class students report (by month)
+
+- **Classes → a class → Students** (`manage/classes/{id}/students`, `students` permission): pick a **month**, search by name / number, filter by tapping a total (*Paid / Not paid / Checking slip / Free*).
+- Each student: number, grade, school, **mobile** (owner / assistants only), **fee** (and fee option), the month's **payment** (Paid + receipt, Free, Checking slip, Not paid — grace / temporary access count as not paid), **live classes joined** out of those held that month (not cancelled, already started; from the Join button), **recordings watched** out of that month's.
+- Totals: students, paid, not paid, checking, free, collected vs expected.
+- **Excel** (`.xlsx`, OpenSpout — needs PHP `zip`) and **PDF** (a print page: *Print / save as PDF*, so Sinhala names print correctly). Exports are in the audit log.
+- Institute teachers: their own classes only, never mobiles; the payment columns only when **Settings → Teachers → see payments** is on.
+
 ## Announcements
 
 - **Who sends:** anyone with the **`announcements`** permission (the owner always). Owner / assistants: **every student**, **some classes**, or **chosen students** (one or a few, up to 200, found by name or student number; no phone numbers in the search). An institute teacher: only **their own classes**, or students of them, and sees / changes only their own. Existing institute teachers got the permission in migration `000018`; for new ones it is on by default.

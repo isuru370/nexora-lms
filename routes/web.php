@@ -155,6 +155,9 @@ Route::middleware('tenant')->group(function () {
 
         Route::middleware(['auth', 'role:teacher,assistant,instructor', 'permission:students'])->group(function () {
             Route::get('students', [Manage\StudentController::class, 'index'])->name('students.index');
+            Route::get('classes/{offering}/students', [Manage\ClassStudentsController::class, 'index'])->name('classes.students');
+            Route::get('classes/{offering}/students/print', [Manage\ClassStudentsController::class, 'print'])->name('classes.students.print');
+            Route::get('classes/{offering}/students/excel', [Manage\ClassStudentsController::class, 'export'])->middleware('throttle:20,1')->name('classes.students.excel');
             Route::get('students/{student}', [Manage\StudentController::class, 'show'])->name('students.show');
             Route::put('students/{student}', [Manage\StudentController::class, 'update'])->name('students.update');
             Route::post('students/{student}/enrol', [Manage\StudentAccessController::class, 'enrol'])->name('students.enrol');
