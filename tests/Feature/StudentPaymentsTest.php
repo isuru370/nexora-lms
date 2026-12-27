@@ -70,10 +70,10 @@ class StudentPaymentsTest extends TestCase
         return app(CurrentTeacher::class)->runAs($this->site, $fn);
     }
 
-    private function sendSlip(array $months = ['2027-02'])
+    private function sendSlip(array $months = ['2027-02'], ?array $lines = null)
     {
-        return $this->actingAs($this->amaya)->post($this->url("classes/{$this->chemistry->slug}/pay"), [
-            'months' => $months, 'slip' => UploadedFile::fake()->image('slip.jpg', 800, 1200), 'bank_ref' => 'TX-1',
+        return $this->actingAs($this->amaya)->post($this->url('pay'), [
+            'lines' => $lines ?? [$this->enrolment->id => $months], 'slip' => UploadedFile::fake()->image('slip.jpg', 800, 1200), 'bank_ref' => 'TX-1',
         ]);
     }
 
@@ -86,7 +86,7 @@ class StudentPaymentsTest extends TestCase
     {
         $this->actingAs($this->amaya)->get($this->url("classes/{$this->chemistry->slug}"))->assertOk()
             ->assertSee('Payments')->assertSee('February 2027')->assertSee('Not paid')->assertSee('Pay and send the slip');
-        $this->actingAs($this->amaya)->get($this->url("classes/{$this->chemistry->slug}/pay"))->assertOk()
+        $this->actingAs($this->amaya)->get($this->url("pay?class={$this->chemistry->slug}"))->assertOk()
             ->assertSee('0001234567')->assertSee('January 2027')->assertSee('April 2027')->assertDontSee('May 2027');
 
         $this->sendSlip(['2027-02', '2027-03'])->assertSessionHasNoErrors();
@@ -98,7 +98,7 @@ class StudentPaymentsTest extends TestCase
         // Waiting does not open the class, and the same months cannot be sent twice.
         $this->assertFalse($this->in(fn () => PaymentPeriod::query()->exists()));
         $this->sendSlip(['2027-02'])->assertSessionHasErrors('months');
-        $this->sendSlip(['2027-01', '2027-04', '2027-02', '2027-03'])->assertSessionHasErrors('months'); // more than 3
+        $this->sendSlip(['2027-01', '2027-04', '2027-02', '2027-03'])->assertSessionHasErrors('lines.'.$this->enrolment->id); // more than 3
         $this->actingAs($this->amaya)->get($this->url("classes/{$this->chemistry->slug}"))->assertSee('Checking');
     }
 
@@ -141,18 +141,15 @@ class StudentPaymentsTest extends TestCase
         $this->actingAs($other)->get($this->url("payments/{$p->id}/slip"))->assertNotFound();
         $this->actingAs($this->amaya)->get($this->url("payments/{$p->id}/slip"))->assertOk();
 
-        // A teacher without "payments" cannot see payments at all.
+        // Institute teachers never see slips.
         $this->actingAs($this->ruwan)->get($this->url('manage/payments'))->assertForbidden();
         $this->actingAs($this->ruwan)->get($this->url("manage/payments/{$p->id}/slip"))->assertForbidden();
         $this->assertStringNotContainsString('storage/payments', $this->actingAs($this->owner)->get($this->url("manage/payments/{$p->id}"))->getContent());
     }
 
-    public function test_a_teacher_with_payments_manages_fees_and_slips_of_own_classes_only(): void
+    public function test_a_teacher_with_payments_sets_fees_of_own_classes_but_never_checks_slips(): void
     {
         $this->ruwan->update(['permissions' => ['lessons' => true, 'students' => true, 'payments' => true]]);
-        $physics = $this->makeOffering($this->site, ['title' => 'Physics', 'fee' => 3000]);
-        $nethmi = $this->makeStudent($this->site, '+94714445555', 'Nethmi');
-        $other = $this->enrol($nethmi, $physics);
 
         // A special offer on his class, and given to Amaya.
         $this->actingAs($this->ruwan)->put($this->url("manage/classes/{$this->chemistry->id}"), [
@@ -164,11 +161,59 @@ class StudentPaymentsTest extends TestCase
         $this->assertSame(1500.0, $this->in(fn () => $this->enrolment->fresh()->feeAmount()));
 
         $this->sendSlip()->assertSessionHasNoErrors();
-        $this->assertSame('1500.00', (string) $this->payment()->amount);
-        $this->actingAs($this->ruwan)->put($this->url("manage/payments/{$this->payment()->id}/approve"))->assertRedirect();
+        $p = $this->payment();
+        $this->assertSame('1500.00', (string) $p->amount);
 
-        // Not someone else's class.
-        $this->actingAs($this->ruwan)->post($this->url("manage/enrolments/{$other->id}/cash"), ['months' => ['2027-02'], 'amount' => 3000])->assertNotFound();
+        // Slips, approve, cash and the menu: owner / assistants only.
+        $this->actingAs($this->ruwan)->get($this->url('manage/payments'))->assertForbidden();
+        $this->actingAs($this->ruwan)->get($this->url("manage/payments/{$p->id}"))->assertForbidden();
+        $this->actingAs($this->ruwan)->put($this->url("manage/payments/{$p->id}/approve"))->assertForbidden();
+        $this->actingAs($this->ruwan)->post($this->url("manage/enrolments/{$this->enrolment->id}/cash"), ['months' => ['2027-03'], 'amount' => 1500])->assertForbidden();
+        $this->assertSame('pending', $p->fresh()->status);
+
+        $sid = $this->in(fn () => $this->amaya->student()->first()->id);
+        $this->actingAs($this->ruwan)->get($this->url("manage/students/{$sid}"))->assertOk()
+            ->assertSee('Special offer')->assertDontSee('Record a cash payment')->assertDontSee('manage/payments', false);
+
+        // An assistant with "payments" can.
+        $kamal = User::create([
+            'teacher_id' => $this->site->id, 'role' => Role::Assistant, 'name' => 'Kamal', 'phone' => '+94771110002',
+            'password' => 'password', 'status' => 'active', 'permissions' => ['students' => true, 'payments' => true],
+        ]);
+        $this->actingAs($kamal)->get($this->url('manage/payments'))->assertOk()->assertSee('Amaya');
+        $this->actingAs($kamal)->put($this->url("manage/payments/{$p->id}/approve"))->assertRedirect();
+        $this->assertSame('approved', $p->fresh()->status);
+    }
+
+    public function test_one_slip_pays_two_classes_and_makes_one_receipt(): void
+    {
+        $physics = $this->makeOffering($this->site, ['title' => 'Physics', 'fee' => 3000]);
+        $this->travelTo(CarbonImmutable::parse('2027-01-05 10:00', 'Asia/Colombo'));
+        $second = $this->enrol($this->amaya, $physics);
+        $this->travelTo(CarbonImmutable::parse('2027-02-10 10:00', 'Asia/Colombo'));
+
+        $this->actingAs($this->amaya)->get($this->url("pay?class={$physics->slug}"))->assertOk()->assertSee('Chemistry')->assertSee('Physics');
+
+        $this->sendSlip(lines: [$this->enrolment->id => ['2027-02'], $second->id => ['2027-02', '2027-03']])->assertSessionHasNoErrors();
+        $p = $this->in(fn () => Payment::query()->with('lines')->latest('id')->firstOrFail());
+        $this->assertCount(2, $p->lines);
+        $this->assertSame('8800.00', (string) $p->amount); // 2800 + 2 x 3000
+
+        // Those months now wait, in both classes.
+        $this->sendSlip(lines: [$second->id => ['2027-03']])->assertSessionHasErrors('months');
+
+        $this->actingAs($this->owner)->get($this->url("manage/payments/{$p->id}"))->assertOk()->assertSee('Physics')->assertSee('Chemistry')->assertSee('LKR 8,800');
+        $this->actingAs($this->owner)->put($this->url("manage/payments/{$p->id}/approve"))->assertRedirect();
+
+        $paid = $this->in(fn () => PaymentPeriod::query()->orderBy('enrolment_id')->orderBy('month')->get(['enrolment_id', 'month'])->map(fn ($r) => $r->enrolment_id.':'.$r->month)->all());
+        $this->assertSame([$this->enrolment->id.':2027-02', $second->id.':2027-02', $second->id.':2027-03'], $paid);
+        $this->actingAs($this->amaya)->get($this->url("payments/{$p->id}/receipt"))->assertOk()
+            ->assertSee('R-000001')->assertSee('Physics')->assertSee('Chemistry')->assertSee('LKR 8,800');
+
+        // Someone else's class cannot be put on a slip.
+        $nethmi = $this->makeStudent($this->site, '+94714445555', 'Nethmi');
+        $hers = $this->enrol($nethmi, $physics);
+        $this->sendSlip(lines: [$hers->id => ['2027-02']])->assertSessionHasErrors('months');
     }
 
     public function test_cash_is_approved_at_once_and_fee_is_chosen_when_adding_to_a_class(): void
@@ -185,7 +230,7 @@ class StudentPaymentsTest extends TestCase
         $this->actingAs($this->owner)->post($this->url("manage/students/{$sid}/enrol"), ['offering_id' => $this->chemistry->id, 'offering_fee_id' => $card->id])->assertRedirect();
         $e = $this->in(fn () => Enrolment::query()->where('student_id', $sid)->firstOrFail());
         $this->assertTrue($e->isFree());
-        $this->actingAs($kavindu)->get($this->url("classes/{$this->chemistry->slug}/pay"))->assertNotFound(); // nothing to pay
+        $this->actingAs($kavindu)->get($this->url("pay?class={$this->chemistry->slug}"))->assertRedirect(); // nothing to pay
     }
 
     public function test_the_owner_sets_up_to_two_bank_accounts(): void

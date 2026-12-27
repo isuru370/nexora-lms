@@ -177,7 +177,7 @@
                         </div>
                     @endif
 
-                    @if ($active && $canMoney && $offering->fees->isNotEmpty())
+                    @if ($active && $canFees && $offering->fees->isNotEmpty())
                         <form method="POST" action="{{ route('manage.enrolments.fee', $enrolment) }}" class="flex flex-wrap items-end gap-2 border-t border-slate-100 px-5 py-4 sm:px-6">
                             @csrf
                             @method('PUT')
@@ -213,12 +213,13 @@
                         </form>
                     @endif
 
-                    @if ($canMoney && $enrolment->payments->isNotEmpty())
+                    @if ($canMoney && $enrolment->paymentLines->isNotEmpty())
                         <div class="border-t border-slate-100 px-5 py-3 sm:px-6">
                             <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Payments') }}</p>
-                            @foreach ($enrolment->payments as $p)
+                            @foreach ($enrolment->paymentLines as $line)
+                                @php $p = $line->payment; @endphp
                                 <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                                    <span class="min-w-0 flex-1 text-slate-700">{{ $p->monthsLabel() }} · {{ $p->amountLabel() }} · {{ $p->method === 'cash' ? __('Cash') : __('Slip') }}</span>
+                                    <span class="min-w-0 flex-1 text-slate-700">{{ $line->monthsLabel() }} · {{ $line->amountLabel() }} · {{ $p->method === 'cash' ? __('Cash') : __('Slip') }}</span>
                                     <x-ui.badge :color="match ($p->status) { 'approved' => 'green', 'rejected' => 'red', default => 'amber' }">{{ match ($p->status) { 'approved' => __('Paid'), 'rejected' => __('Rejected'), default => __('Waiting') } }}</x-ui.badge>
                                     <a href="{{ route('manage.payments.show', $p) }}" class="text-xs font-medium text-accent-700 hover:underline">{{ $p->isApproved() ? $p->receipt_no : __('Open') }}</a>
                                 </div>
@@ -295,7 +296,7 @@
                           x-data="{ cls: '', fees: @js($feeChoices), fee: '' }">
                         @csrf
                         <x-ui.select name="offering_id" :label="__('Class')" :options="$joinable->pluck('title', 'id')->all()" :placeholder="__('Pick a class')" x-model="cls" x-on:change="fee = ''" required />
-                        @if ($canMoney)
+                        @if ($canFees)
                             <div x-show="cls && fees[cls] && fees[cls].length" x-cloak>
                                 <label class="text-sm font-medium text-slate-700">{{ __('Fee') }}</label>
                                 <select name="offering_fee_id" x-model="fee" class="mt-1.5 h-11 w-full rounded-xl border-0 px-3.5 text-sm ring-1 ring-slate-200 focus:ring-2 focus:ring-ink-500">

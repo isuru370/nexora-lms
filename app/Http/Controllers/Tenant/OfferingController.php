@@ -69,8 +69,8 @@ class OfferingController extends Controller
         $current = Month::current();
         $window = [Month::previous($current), $current, Month::next($current)];
         $periods = $enrolment->periods()->whereIn('month', $window)->pluck('source', 'month');
-        $payments = $enrolment->payments()->latest('id')->limit(5)->get();
-        $waiting = $payments->where('status', Payment::PENDING)->pluck('months')->flatten()->all();
+        $lines = $enrolment->paymentLines()->with('payment')->latest('id')->limit(5)->get();
+        $waiting = $lines->filter(fn ($l) => $l->payment->status === Payment::PENDING)->pluck('months')->flatten()->all();
 
         return [
             'months' => collect($window)->mapWithKeys(fn (string $m) => [$m => match (true) {
@@ -79,7 +79,7 @@ class OfferingController extends Controller
                 in_array($m, $waiting, true) => 'waiting',
                 default => 'due',
             }]),
-            'payments' => $payments,
+            'lines' => $lines,
             'canPay' => app(Payments::class)->payableMonths($enrolment) !== [],
             'fee' => $enrolment->feeAmount(),
         ];

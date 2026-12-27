@@ -133,7 +133,8 @@ Route::middleware('tenant')->group(function () {
 
         // Students (owner, or staff with the "students" permission; an
         // institute teacher sees only students of their own classes)
-        Route::middleware(['auth', 'role:teacher,assistant,instructor', 'permission:payments'])->group(function () {
+        // Slips, approve / reject, cash, receipts: the owner and assistants only.
+        Route::middleware(['auth', 'role:teacher,assistant', 'permission:payments'])->group(function () {
             Route::get('payments', [Manage\PaymentController::class, 'index'])->name('payments.index');
             Route::get('payments/{payment}', [Manage\PaymentController::class, 'show'])->name('payments.show');
             Route::get('payments/{payment}/slip', [Manage\PaymentController::class, 'slip'])->name('payments.slip');
@@ -237,8 +238,8 @@ Route::middleware('tenant')->group(function () {
         Route::get('live', [Student\LiveController::class, 'index'])->name('student.live');
         Route::get('live/{session}/join', [Student\LiveController::class, 'join'])->middleware('throttle:20,1')->name('student.live.join');
         Route::post('classes/{offering:slug}/enrol', [Student\EnrolmentController::class, 'store'])->name('student.enrol');
-        Route::get('classes/{offering:slug}/pay', [Student\PaymentController::class, 'create'])->name('student.pay');
-        Route::post('classes/{offering:slug}/pay', [Student\PaymentController::class, 'store'])->middleware('throttle:10,1')->name('student.pay.store');
+        Route::get('pay', [Student\PaymentController::class, 'create'])->name('student.pay');
+        Route::post('pay', [Student\PaymentController::class, 'store'])->middleware('throttle:10,1')->name('student.pay.store');
         Route::get('payments', [Student\PaymentController::class, 'index'])->name('student.payments');
         Route::get('payments/{payment}/slip', [Student\PaymentController::class, 'slip'])->name('student.payments.slip');
         Route::get('payments/{payment}/receipt', [Student\PaymentController::class, 'receipt'])->name('student.payments.receipt');

@@ -35,11 +35,8 @@
         @if (auth()->user()->hasPermission('students'))
             <x-ui.nav-link :href="route('manage.students.index')" icon="users" :active="request()->routeIs('manage.students.*')">{{ __('Students') }}</x-ui.nav-link>
         @endif
-        @if (auth()->user()->hasPermission('payments'))
-            @php
-                $pendingSlips = \App\Models\Payment::query()->pending()
-                    ->whereIn('offering_id', \App\Models\Offering::query()->manageableBy(auth()->user())->select('id'))->count();
-            @endphp
+        @if (! auth()->user()->isInstructor() && auth()->user()->hasPermission('payments'))
+            @php $pendingSlips = \App\Models\Payment::query()->pending()->count(); @endphp
             <x-ui.nav-link :href="route('manage.payments.index')" icon="wallet" :active="request()->routeIs('manage.payments.*')">
                 <span class="flex items-center justify-between gap-2">{{ __('Payments') }}
                     @if ($pendingSlips)

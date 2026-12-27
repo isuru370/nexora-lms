@@ -167,11 +167,12 @@ Zoom links and passcodes are stored encrypted.
 
 ## Class fee payments (students)
 
-- **Fees:** a class has its fee and **Other fees** (e.g. *Special offer 1,500*, *Free card 0*). Who can set them, give a student a fee option (also while adding them to a class), take cash and check slips: anyone with the **`payments`** permission. The owner always has it; an institute teacher with it can do this for **their own classes** only.
-- **Student** (monthly classes): the class page shows **Payments**: last month, this month and next month as *Paid / Free / Checking / Not paid*, and **Pay and send the slip**. The pay page: pick up to **3 months** (last month if they were already in the class, this month, the next two; inside the class's dates) → the total → the site's **bank accounts** (Settings → Payments, up to 2, plus a note) → a photo / PDF of the slip (made smaller in the browser), date and reference → **pending**. A pending slip does **not** open the class.
-- **Staff → Payments:** *Waiting* (count on the menu), *Approved*, *Rejected*, by class. A payment page shows the slip and the details; **Approve** marks the months paid (`payment_periods` source `payment`) and gives a receipt number (`R-000001`, per site); **Reject** needs a reason the student sees, and the months can be paid again. **Record a cash payment** on the student's page: approved at once, with a receipt.
+- **Fees:** a class has its fee and **Other fees** (e.g. *Special offer 1,500*, *Free card 0*). Setting them and giving a student a fee option (also while adding them to a class): anyone with the **`payments`** permission; an institute teacher with it, for **their own classes** only.
+- **Who checks money:** slips, approve / reject, cash and receipts are for the **owner and assistants** with `payments` only (routes `role:teacher,assistant`). Institute teachers never see slips, amounts or the Payments menu, so they never see what a student paid for another teacher's class.
+- **Student** (monthly classes): the class page shows **Payments**: last month, this month and next month as *Paid / Free / Checking / Not paid*, and **Pay and send the slip**. The pay page (`/pay`, `?class=<slug>` starts with that class ticked) lists **all** the student's monthly classes that have months to pay, so **one slip can pay several classes**: pick up to **3 months for each class** (last month if they were already in the class, this month, the next two; inside the class's dates) → the total of all classes → the site's **bank accounts** (Settings → Payments, up to 2, plus a note) → a photo / PDF of the slip (made smaller in the browser), date and reference → **pending**. A pending slip does **not** open the class.
+- **Staff → Payments:** *Waiting* (count on the menu), *Approved*, *Rejected*, by class. A payment (`payments`) has one line per class (`payment_lines`: class, months, amount). Its page shows the slip and each line; **Approve** marks every line's months paid (`payment_periods` source `payment`) and gives a receipt number (`R-000001`, per site); **Reject** needs a reason the student sees, and the months can be paid again. **Record a cash payment** on the student's page: approved at once, with a receipt.
 - **Receipts:** printable page (print / save as PDF) for the student (My payments) and staff.
-- **Privacy:** slips are on the private disk (`storage/app/private/payments/<site>`), served only to the student who sent it and to staff with `payments` for that class (`Cache-Control: private, no-store`). Everything is in the audit log.
+- **Privacy:** slips are on the private disk (`storage/app/private/payments/<site>`), served only to the student who sent it and to the owner / assistants with `payments` (`Cache-Control: private, no-store`). Everything is in the audit log.
 
 ## Trial, pricing, billing and terms
 
@@ -184,7 +185,6 @@ Zoom links and passcodes are stored encrypted.
 
 ## Later (not built yet)
 
-- **Payments (Phase 3):** bank slip upload and approval, by anyone with the `payments` permission.
 - **Payment gateway:** only for a site that asks for it, switched on per site (`teachers.features`); others never see it.
 - **Nexora connector:** import teachers from the institute's Nexora (a button in Nexora), online payments posted back to Nexora so its teacher / organizer / institute shares, salaries and reports include them.
 

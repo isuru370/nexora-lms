@@ -1,9 +1,8 @@
 @php
     $student = $payment->student;
-    $fee = $payment->enrolment?->feeAmount();
-    $expected = $fee !== null ? $fee * count($payment->months) : null;
+    $expected = $payment->lines->sum(fn ($l) => ($l->enrolment?->feeAmount() ?? 0) * count($l->months));
 @endphp
-<x-layouts.manage :title="$student->user->name" :subtitle="$payment->offering->title.' · '.$payment->monthsLabel()">
+<x-layouts.manage :title="$student->user->name" :subtitle="trans_choice(':count class|:count classes', $payment->lines->count()).' · '.$payment->amountLabel()">
     <x-slot:actions>
         <x-ui.button :href="route('manage.students.show', $student)" variant="secondary" size="sm" icon="users">{{ __('Student') }}</x-ui.button>
         @if ($payment->isApproved())
@@ -34,12 +33,16 @@
             <x-ui.card>
                 <dl class="space-y-3 text-sm">
                     <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Student') }}</dt><dd class="text-right font-medium text-slate-900">{{ $student->user->name }}<span class="block text-xs font-normal text-slate-500">{{ $student->student_code }}</span></dd></div>
-                    <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Class') }}</dt><dd class="text-right font-medium text-slate-900">{{ $payment->offering->title }}</dd></div>
-                    <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Months') }}</dt><dd class="text-right font-medium text-slate-900">{{ $payment->monthsLabel() }}</dd></div>
-                    <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Amount') }}</dt><dd class="text-right font-semibold text-slate-900">{{ $payment->amountLabel() }}</dd></div>
-                    @if ($payment->enrolment?->feeOption)
-                        <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Fee') }}</dt><dd class="text-right font-medium text-slate-900">{{ $payment->enrolment->feeOption->label() }}</dd></div>
-                    @endif
+                @foreach ($payment->lines as $line)
+                    <div class="flex justify-between gap-4 rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-slate-200">
+                        <div class="min-w-0">
+                            <p class="font-medium text-slate-900">{{ $line->offering?->title }}</p>
+                            <p class="text-xs text-slate-500">{{ $line->monthsLabel() }} · {{ \App\Support\Money::lkr($line->enrolment?->feeAmount() ?? 0) }} / {{ __('month') }}@if ($line->enrolment?->feeOption) · {{ $line->enrolment->feeOption->name }}@endif</p>
+                        </div>
+                        <span class="shrink-0 font-medium tabular-nums text-slate-900">{{ $line->amountLabel() }}</span>
+                    </div>
+                @endforeach
+                    <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Total') }}</dt><dd class="text-right font-semibold text-slate-900">{{ $payment->amountLabel() }}</dd></div>
                     @if ($payment->paid_on)
                         <div class="flex justify-between gap-4"><dt class="text-slate-500">{{ __('Paid on') }}</dt><dd class="font-medium text-slate-900">{{ $payment->paid_on->format('d M Y') }}</dd></div>
                     @endif
@@ -58,7 +61,7 @@
 
             @if ($payment->isPending())
                 <x-ui.card :title="__('Check it')">
-                    <p class="mb-4 text-sm text-slate-600">{{ __('See that the money is in the bank account, and the amount is right (:fee for each month).', ['fee' => \App\Support\Money::lkr($fee ?? 0)]) }}</p>
+                    <p class="mb-4 text-sm text-slate-600">{{ __('See that :amount is in the bank account. Approving opens every class and month on this slip.', ['amount' => \App\Support\Money::lkr($expected)]) }}</p>
                     <form method="POST" action="{{ route('manage.payments.approve', $payment) }}">
                         @csrf @method('PUT')
                         <x-ui.button icon="check" block size="lg">{{ __('Approve: the months are paid') }}</x-ui.button>

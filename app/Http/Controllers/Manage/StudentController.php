@@ -90,7 +90,7 @@ class StudentController extends Controller
         $enrolments = $student->enrolments()
             ->whereIn('offering_id', $manageable->pluck('id'))
             ->with(['offering.instructor', 'offering.fees', 'feeOption', 'periods', 'overrides' => fn ($q) => $q->latest('id'),
-                'payments' => fn ($q) => $q->latest('id')->limit(5)])
+                'paymentLines' => fn ($q) => $q->with('payment')->latest('id')->limit(5)])
             ->latest('id')
             ->get();
 
@@ -103,9 +103,11 @@ class StudentController extends Controller
             'joinable' => $manageable->whereNotIn('id', $student->enrolments()->pluck('offering_id'))->sortBy('title'),
             'showContacts' => $user->seesStudentContacts(),
             'canEdit' => ! $user->isInstructor(),
-            // Money: fees and cash, for anyone with the "payments" permission (a teacher: own classes).
-            'canMoney' => $user->hasPermission('payments'),
-            'payable' => $user->hasPermission('payments')
+            // Fee options: anyone with the "payments" permission (a teacher: own classes).
+            'canFees' => $user->hasPermission('payments'),
+            // Cash and slips: the owner and assistants only.
+            'canMoney' => $canMoney = ! $user->isInstructor() && $user->hasPermission('payments'),
+            'payable' => $canMoney
                 ? $enrolments->mapWithKeys(fn (Enrolment $e) => [$e->id => $e->offering->isClass() && ! $e->isFree() && $e->status === EnrolmentStatus::Active ? $payments->payableMonths($e) : []])
                 : collect(),
             'isOwner' => $user->isOwner(),
