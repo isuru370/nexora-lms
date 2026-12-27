@@ -177,7 +177,7 @@
                         </div>
                     @endif
 
-                    @if ($active && $canEdit && $offering->fees->isNotEmpty())
+                    @if ($active && $canMoney && $offering->fees->isNotEmpty())
                         <form method="POST" action="{{ route('manage.enrolments.fee', $enrolment) }}" class="flex flex-wrap items-end gap-2 border-t border-slate-100 px-5 py-4 sm:px-6">
                             @csrf
                             @method('PUT')
@@ -187,6 +187,43 @@
                                 :placeholder="__('Class fee · :fee', ['fee' => $offering->feeLabel()])" />
                             <x-ui.button variant="secondary" icon="check">{{ __('Change fee') }}</x-ui.button>
                         </form>
+                    @endif
+
+                    @if ($canMoney && ($open = $payable[$enrolment->id] ?? []) !== [])
+                        <form method="POST" action="{{ route('manage.payments.cash', $enrolment) }}" class="border-t border-slate-100 px-5 py-4 sm:px-6"
+                              x-data="{ open: false, picked: [], fee: {{ $enrolment->feeAmount() }} }">
+                            @csrf
+                            <x-ui.button type="button" variant="secondary" size="sm" icon="receipt" x-show="! open" x-on:click="open = true">{{ __('Record a cash payment') }}</x-ui.button>
+                            <div x-show="open" x-cloak class="space-y-3">
+                                <p class="text-sm font-medium text-slate-700">{{ __('Cash for (up to :max months)', ['max' => \App\Models\Payment::MAX_MONTHS]) }}</p>
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach ($open as $m)
+                                        <label class="cursor-pointer select-none">
+                                            <input type="checkbox" name="months[]" value="{{ $m }}" class="peer sr-only" x-model="picked" x-bind:disabled="! picked.includes('{{ $m }}') && picked.length >= {{ \App\Models\Payment::MAX_MONTHS }}">
+                                            <span class="block rounded-xl px-3 py-1.5 text-sm ring-1 ring-slate-200 transition peer-checked:bg-accent-600 peer-checked:text-white peer-checked:ring-accent-600 peer-disabled:opacity-40">{{ Month::label($m) }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                <x-ui.input name="amount" type="number" min="0" step="1" :label="__('Amount taken (LKR)')" class="max-w-xs" x-bind:value="picked.length * fee" required />
+                                <div class="flex gap-2">
+                                    <x-ui.button icon="check">{{ __('Save and make a receipt') }}</x-ui.button>
+                                    <x-ui.button type="button" variant="ghost" x-on:click="open = false">{{ __('Cancel') }}</x-ui.button>
+                                </div>
+                            </div>
+                        </form>
+                    @endif
+
+                    @if ($canMoney && $enrolment->payments->isNotEmpty())
+                        <div class="border-t border-slate-100 px-5 py-3 sm:px-6">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('Payments') }}</p>
+                            @foreach ($enrolment->payments as $p)
+                                <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                                    <span class="min-w-0 flex-1 text-slate-700">{{ $p->monthsLabel() }} · {{ $p->amountLabel() }} · {{ $p->method === 'cash' ? __('Cash') : __('Slip') }}</span>
+                                    <x-ui.badge :color="match ($p->status) { 'approved' => 'green', 'rejected' => 'red', default => 'amber' }">{{ match ($p->status) { 'approved' => __('Paid'), 'rejected' => __('Rejected'), default => __('Waiting') } }}</x-ui.badge>
+                                    <a href="{{ route('manage.payments.show', $p) }}" class="text-xs font-medium text-accent-700 hover:underline">{{ $p->isApproved() ? $p->receipt_no : __('Open') }}</a>
+                                </div>
+                            @endforeach
+                        </div>
                     @endif
 
                     @if ($active)
@@ -251,10 +288,24 @@
 
             @if ($joinable->isNotEmpty())
                 <x-ui.card :title="__('Add to a class')">
-                    <form method="POST" action="{{ route('manage.students.enrol', $student) }}" class="flex items-end gap-2">
+                    @php
+                        $feeChoices = $joinable->mapWithKeys(fn ($o) => [$o->id => $o->fees->map(fn ($f) => ['id' => $f->id, 'label' => $f->label()])->values()]);
+                    @endphp
+                    <form method="POST" action="{{ route('manage.students.enrol', $student) }}" class="space-y-3"
+                          x-data="{ cls: '', fees: @js($feeChoices), fee: '' }">
                         @csrf
-                        <x-ui.select name="offering_id" :label="__('Class')" :options="$joinable->pluck('title', 'id')->all()" class="flex-1" required />
-                        <x-ui.button icon="plus">{{ __('Add') }}</x-ui.button>
+                        <x-ui.select name="offering_id" :label="__('Class')" :options="$joinable->pluck('title', 'id')->all()" :placeholder="__('Pick a class')" x-model="cls" x-on:change="fee = ''" required />
+                        @if ($canMoney)
+                            <div x-show="cls && fees[cls] && fees[cls].length" x-cloak>
+                                <label class="text-sm font-medium text-slate-700">{{ __('Fee') }}</label>
+                                <select name="offering_fee_id" x-model="fee" class="mt-1.5 h-11 w-full rounded-xl border-0 px-3.5 text-sm ring-1 ring-slate-200 focus:ring-2 focus:ring-ink-500">
+                                    <option value="">{{ __('Class fee') }}</option>
+                                    <template x-for="f in (fees[cls] || [])" :key="f.id"><option x-bind:value="f.id" x-text="f.label"></option></template>
+                                </select>
+                                <p class="mt-1 text-xs text-slate-500">{{ __('E.g. a special offer or a free card for this student.') }}</p>
+                            </div>
+                        @endif
+                        <x-ui.button icon="plus" block>{{ __('Add to the class') }}</x-ui.button>
                     </form>
                 </x-ui.card>
             @endif

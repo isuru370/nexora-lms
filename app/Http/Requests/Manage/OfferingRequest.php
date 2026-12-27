@@ -68,8 +68,8 @@ class OfferingRequest extends FormRequest
             'is_published' => ['required', 'boolean'],
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=320,min_height=180'],
             'remove_cover' => ['nullable', 'boolean'],
-            // Other fees: owner and assistants only.
-            'fees' => $this->user()->isInstructor() ? ['exclude'] : ['nullable', 'array', 'max:10'],
+            // Other fees (e.g. a special offer, a free card): the "payments" permission.
+            'fees' => $this->user()->hasPermission('payments') ? ['nullable', 'array', 'max:10'] : ['exclude'],
             'fees.*.id' => ['nullable', 'integer'],
             'fees.*.name' => ['required', 'string', 'max:60'],
             'fees.*.amount' => ['required', 'numeric', 'min:0', 'max:1000000'],

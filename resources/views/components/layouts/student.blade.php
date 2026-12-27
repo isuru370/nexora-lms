@@ -12,7 +12,7 @@
         ['label' => __('Home'), 'icon' => 'home', 'route' => 'student.dashboard', 'match' => 'student.dashboard'],
         ['label' => __('Classes'), 'icon' => 'book', 'route' => 'student.classes', 'match' => ['student.classes', 'tenant.offerings.*', 'tenant.lessons.*']],
         ['label' => __('Live'), 'icon' => 'video', 'route' => 'student.live', 'match' => 'student.live*'],
-        ['label' => __('Payments'), 'icon' => 'wallet', 'route' => null, 'match' => null],
+        ['label' => __('Payments'), 'icon' => 'wallet', 'route' => 'student.payments', 'match' => 'student.payments*'],
     ];
 @endphp
 
