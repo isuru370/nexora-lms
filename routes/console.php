@@ -45,5 +45,8 @@ Schedule::command('model:prune', ['--model' => [VerificationCode::class]])->dail
 // Trial / paid time -> grace -> locked, and reminders (Sri Lanka midnight + 10 min).
 Schedule::command('billing:daily')->dailyAt('00:10')->timezone('Asia/Colombo')->withoutOverlapping();
 
+// Class fee reminders on each site's reminder day (Settings -> Payments), in the morning.
+Schedule::command('payments:remind-due')->dailyAt('09:00')->timezone('Asia/Colombo')->withoutOverlapping();
+
 // Zoom meetings for class days in the next 14 days (sites with Zoom keys).
 Schedule::command('zoom:prepare')->hourly()->withoutOverlapping();

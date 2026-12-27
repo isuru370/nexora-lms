@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Manage;
 use App\Http\Controllers\Controller;
 use App\Models\Offering;
 use App\Models\User;
+use App\Services\Reminders\FeeReminders;
 use App\Services\Reports\ClassMonthReport;
 use App\Support\AuditLogger;
 use App\Support\Month;
@@ -41,6 +42,10 @@ class ClassStudentsController extends Controller
             'seeMoney' => ClassMonthReport::canSeePayments($user) && $offering->isClass(),
             'seePhones' => $user->seesStudentContacts(),
             'showAdmission' => ClassMonthReport::canSeePayments($user) && self::asksAdmission(),
+            // Reminders: the owner / assistants with "payments", for class fees.
+            'canRemind' => ! $user->isInstructor() && $user->hasPermission('payments') && $offering->isClass() && ! $data['item'],
+            'remindText' => FeeReminders::textFor(app(CurrentTeacher::class)->require()),
+            'smsReady' => FeeReminders::smsReady(),
         ]);
     }
 

@@ -165,6 +165,13 @@ Zoom links and passcodes are stored encrypted.
 - **On your own computer:** with `APP_ENV=local`, a site without keys uses `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` (and `ZOOM_WEBHOOK_SECRET`) from `.env`. Never on the server. Never commit real keys.
 - A free (Basic) Zoom account limits meetings to 40 minutes; real classes need a paid Zoom user (way 1 or 3), or one per teacher teaching at the same time (way 2).
 
+## Fee reminders
+
+- **From a class** (Class → Students, owner / assistants with `payments`): students who have not paid the month are ticked (not those already reminded today); **Send reminder** → edit the message → in the app (bell) and / or SMS. `{name}`, `{class}`, `{month}`, `{amount}`, `{link}` (the pay page) are filled per student. Paid, free, slip-waiting and reminded-today students are skipped. Each row shows *Reminded 10 Feb*.
+- **By themselves** (Settings → Payments → Fee reminders): on / off, day of the month (1–28), also by SMS. `payments:remind-due` runs at 09:00 Sri Lanka time; on the day it reminds every unpaid student in every published monthly class (not anyone reminded in the last 3 days). Locked sites send nothing.
+- The default message is in the same settings. In the app a reminder is an announcement of kind `reminder` to that one student (with a *Pay now* button, shown 14 days), not listed in the staff Announcements. Each send is kept in `fee_reminders` (no phone numbers).
+- SMS go out only when an SMS provider is set; with the `log` driver they are only written to the log (the page says so).
+
 ## Receipts, admission, class extras, other income
 
 - **Receipts** (`receipts`): every approved payment gets the next number **REC-00001, REC-00002…** per site — class fees, admission, class extras and other income share one numbering. Numbers are never reused. Older `R-000001` numbers were renumbered (migration `000019`, in date order).

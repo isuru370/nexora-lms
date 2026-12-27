@@ -160,6 +160,7 @@ Route::middleware('tenant')->group(function () {
             Route::get('receipts/excel', [Manage\ReceiptController::class, 'export'])->middleware('throttle:20,1')->name('receipts.excel');
             Route::get('receipts/print', [Manage\ReceiptController::class, 'print'])->name('receipts.print');
             Route::put('receipts/{receipt}/void', [Manage\ReceiptController::class, 'void'])->name('receipts.void');
+            Route::post('classes/{offering}/students/remind', [Manage\FeeReminderController::class, 'store'])->middleware('throttle:20,1')->name('classes.students.remind');
         });
 
         // Class extras (seminar, tute, paper): like fee options, by anyone with "payments" (a teacher: own classes).

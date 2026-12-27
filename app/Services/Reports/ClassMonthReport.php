@@ -4,6 +4,7 @@ namespace App\Services\Reports;
 
 use App\Enums\EnrolmentStatus;
 use App\Models\Enrolment;
+use App\Models\FeeReminder;
 use App\Models\Lesson;
 use App\Models\LessonView;
 use App\Models\LiveAttendance;
@@ -67,13 +68,16 @@ class ClassMonthReport
     /**
      * @return array{rows: Collection<int, array<string, mixed>>, summary: array<string, mixed>, live: int, lessons: int}
      */
-    public function build(Offering $offering, string $month, User $user, ?OfferingItem $item = null): array
+    /**
+     * $user null: everything (for reminders sent by the system).
+     */
+    public function build(Offering $offering, string $month, ?User $user, ?OfferingItem $item = null): array
     {
         $tz = config('nexora.display_timezone');
         $start = CarbonImmutable::createFromFormat('!Y-m', $month, $tz)->startOfMonth();
         $end = $start->endOfMonth();
-        $seePhones = $user->seesStudentContacts();
-        $seeMoney = self::canSeePayments($user);
+        $seePhones = $user?->seesStudentContacts() ?? false;
+        $seeMoney = $user === null || self::canSeePayments($user);
 
         // In the class that month: active now, and joined by its end.
         $enrolments = Enrolment::query()
@@ -114,7 +118,11 @@ class ClassMonthReport
                 ->keyBy(fn ($l) => $l->payment->student_id)
             : collect();
 
-        $rows = $enrolments->map(function (Enrolment $e) use ($month, $seePhones, $seeMoney, $offering, $joined, $watched, $lines, $item, $itemLines) {
+        // When each was last reminded of this month.
+        $reminded = $seeMoney ? FeeReminder::query()->where('offering_id', $offering->id)->where('month', $month)
+            ->whereIn('student_id', $studentIds)->selectRaw('student_id, max(sent_at) as at')->groupBy('student_id')->pluck('at', 'student_id') : collect();
+
+        $rows = $enrolments->map(function (Enrolment $e) use ($reminded, $month, $seePhones, $seeMoney, $offering, $joined, $watched, $lines, $item, $itemLines) {
             $user = $e->student?->user;
             $status = null;
             $receipt = null;
@@ -152,6 +160,7 @@ class ClassMonthReport
                 'watched' => (int) ($watched[$e->student_id] ?? 0),
                 'joined_on' => $e->enrolled_at,
                 'admission' => $seeMoney ? $e->student?->admission : null,
+                'reminded' => isset($reminded[$e->student_id]) ? CarbonImmutable::parse($reminded[$e->student_id], 'UTC') : null,
                 'item' => $item ? match ($itemLines->get($e->student_id)?->payment?->status) {
                     Payment::APPROVED => 'paid', Payment::PENDING => 'waiting', default => 'unpaid',
                 } : null,

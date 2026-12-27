@@ -47,6 +47,29 @@
             </div>
         </x-ui.card>
 
+        <x-ui.card :title="__('Fee reminders')" :description="__('For students who have not paid a month. Send them from a class\'s Students list, or let them go by themselves once a month.')">
+            <div class="space-y-5">
+                <x-ui.textarea name="remind_text" :label="__('Message')" :value="$teacher->remind_text ?: \App\Services\Reminders\FeeReminders::DEFAULT_TEXT" :max="300" rows="3"
+                    :hint="__('{name}, {class}, {month}, {amount} and {link} are filled in for each student.')" />
+                <div x-data="{ on: @js((bool) old('auto_remind', $teacher->auto_remind)) }" class="space-y-4">
+                    <label class="flex cursor-pointer items-start justify-between gap-4">
+                        <span><span class="block text-sm font-medium text-slate-800">{{ __('Send reminders by themselves every month') }}</span>
+                            <span class="mt-0.5 block text-sm text-slate-500">{{ __('At 9 AM on the day you pick, to every student who has not paid that month, in every class.') }}</span></span>
+                        <input type="hidden" name="auto_remind" x-bind:value="on ? 1 : 0">
+                        <button type="button" role="switch" x-bind:aria-checked="on" x-on:click="on = ! on" class="relative mt-0.5 inline-flex h-6 w-11 shrink-0 rounded-full transition" x-bind:class="on ? 'bg-accent-600' : 'bg-slate-200'">
+                            <span class="absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition" x-bind:class="on && 'translate-x-5'"></span>
+                        </button>
+                    </label>
+                    <div x-show="on" x-cloak class="grid gap-5 sm:grid-cols-[12rem_1fr] sm:items-end">
+                        <x-ui.select name="auto_remind_day" :label="__('Day of the month')" :value="$teacher->auto_remind_day ?? 5"
+                            :options="collect(range(1, 28))->mapWithKeys(fn ($d) => [$d => $d])->all()" />
+                        <x-ui.toggle name="auto_remind_sms" :checked="$teacher->auto_remind_sms" :label="__('Also by SMS')"
+                            :hint="\App\Services\Reminders\FeeReminders::smsReady() ? __('One SMS to each student who has not paid.') : __('No SMS provider yet: SMS are only written to the log.')" />
+                    </div>
+                </div>
+            </div>
+        </x-ui.card>
+
         @php $types = old('types', $incomeTypes->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'default_amount' => $t->default_amount ? (int) $t->default_amount : '', 'is_active' => $t->is_active])->all()); @endphp
         <x-ui.card :title="__('Other income')" :description="__('Kinds of money you take at the office that are not class fees (seminars and tutes are added in each class).')"
                    x-data="{ types: @js(array_values($types)) }">

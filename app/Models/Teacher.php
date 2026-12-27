@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 #[Fillable([
     'slug', 'kind', 'display_name', 'subject_line', 'photo_path', 'bio', 'logo_path', 'brand_color', 'sidebar_color',
-    'phone', 'whatsapp', 'status', 'trial_ends_on', 'features', 'custom_domain', 'zoom_mode', 'bank_accounts', 'payment_note', 'teacher_settings', 'admission_on', 'admission_fee', 'admission_note',
+    'phone', 'whatsapp', 'status', 'trial_ends_on', 'features', 'custom_domain', 'zoom_mode', 'bank_accounts', 'payment_note', 'teacher_settings', 'admission_on', 'admission_fee', 'admission_note', 'remind_text', 'auto_remind', 'auto_remind_day', 'auto_remind_sms',
 ])]
 #[Hidden(['zoom_account_id', 'zoom_client_id', 'zoom_client_secret', 'zoom_webhook_secret'])]
 class Teacher extends Model
@@ -54,6 +54,9 @@ class Teacher extends Model
             'bank_accounts' => 'array',
             'teacher_settings' => 'array',
             'admission_on' => 'boolean',
+            'auto_remind' => 'boolean',
+            'auto_remind_sms' => 'boolean',
+            'auto_remind_day' => 'integer',
             'admission_fee' => 'decimal:2',
             'grace_ends_on' => 'date',
             'discount_until' => 'date',
