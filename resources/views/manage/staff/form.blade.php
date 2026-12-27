@@ -91,6 +91,10 @@
                 <x-ui.toggle name="permissions[payments]" :checked="$member->permissions['payments'] ?? false"
                     :label="$isTeacher ? __('Fees of their classes') : __('Check and approve payments')"
                     :hint="$isTeacher ? __('Add fee options (e.g. a special offer) and give them to students. Slips are checked by the office.') : __('Bank slips students send, cash, receipts.')" />
+                @unless ($isTeacher)
+                    <x-ui.toggle name="permissions[reports]" :checked="$member->permissions['reports'] ?? false"
+                        :label="__('Expenses and money report')" :hint="__('Add expenses, see income, teachers\' shares and profit.')" />
+                @endunless
                 <x-ui.toggle name="permissions[announcements]" :checked="$member->permissions['announcements'] ?? false"
                     :label="__('Send announcements')"
                     :hint="$isTeacher ? __('To their own classes, or to students of them.') : __('To every student, some classes or chosen students.')" />

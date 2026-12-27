@@ -73,6 +73,7 @@ class OfferingRequest extends FormRequest
             'fees.*.id' => ['nullable', 'integer'],
             'fees.*.name' => ['required', 'string', 'max:60'],
             'fees.*.amount' => ['required', 'numeric', 'min:0', 'max:1000000'],
+            'teacher_share' => $this->choosesInstructor() ? ['nullable', 'numeric', 'min:0', 'max:100'] : ['exclude'],
             'instructor_id' => $this->choosesInstructor()
                 ? ['nullable', 'integer', Rule::exists('users', 'id')->where(fn ($query) => $query
                     ->where('teacher_id', app(CurrentTeacher::class)->id())

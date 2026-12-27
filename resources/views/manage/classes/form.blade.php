@@ -72,6 +72,9 @@
                         :options="$instructors->pluck('name', 'id')->all()" :value="$offering->instructor_id"
                         :placeholder="__('The institute (no teacher)')"
                         :hint="__('The teacher sees and manages this class in their own panel.')" />
+                    <x-ui.input name="teacher_share" type="number" min="0" max="100" step="0.01" :label="__('Teacher share (%)')"
+                        :value="$offering->teacher_share !== null ? rtrim(rtrim((string) $offering->teacher_share, '0'), '.') : ''"
+                        :hint="__('Of the class fees, for the money report. E.g. 70. Empty: none.')" class="max-w-xs" />
                 @endif
 
                 <div class="grid gap-5 sm:grid-cols-3">

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Manage;
 
 use App\Http\Controllers\Controller;
+use App\Models\ExpenseCategory;
 use App\Models\IncomeType;
 use App\Services\Reminders\FeeReminders;
 use App\Support\AuditLogger;
@@ -20,10 +21,12 @@ class PaymentSettingsController extends Controller
     public function edit(CurrentTeacher $current): View
     {
         IncomeType::ensureDefaults();
+        ExpenseCategory::ensureDefaults();
 
         return view('manage.settings.payments', [
             'teacher' => $current->require(),
             'incomeTypes' => IncomeType::query()->orderBy('sort')->orderBy('id')->get(),
+            'expenseCategories' => ExpenseCategory::query()->orderBy('sort')->orderBy('id')->get(),
         ]);
     }
 
@@ -43,6 +46,10 @@ class PaymentSettingsController extends Controller
             'auto_remind' => ['nullable', 'boolean'],
             'auto_remind_day' => ['nullable', 'integer', 'between:1,28'],
             'auto_remind_sms' => ['nullable', 'boolean'],
+            'categories' => ['nullable', 'array', 'max:30'],
+            'categories.*.id' => ['nullable', 'integer'],
+            'categories.*.name' => ['nullable', 'string', 'max:60'],
+            'categories.*.is_active' => ['nullable', 'boolean'],
             'types' => ['nullable', 'array', 'max:20'],
             'types.*.id' => ['nullable', 'integer'],
             'types.*.name' => ['nullable', 'string', 'max:60'],
@@ -79,6 +86,18 @@ class PaymentSettingsController extends Controller
             $values = ['name' => $name !== '' ? $name : $type->name, 'default_amount' => filled($t['default_amount'] ?? null) ? $t['default_amount'] : null,
                 'is_active' => filter_var($t['is_active'] ?? true, FILTER_VALIDATE_BOOL), 'sort' => $i];
             $type ? $type->update($values) : IncomeType::create($values);
+        }
+
+        // Expense kinds: kept, renamed or turned off (expenses use them).
+        $cats = ExpenseCategory::query()->get()->keyBy('id');
+        foreach (array_values($data['categories'] ?? []) as $i => $c) {
+            $name = trim((string) ($c['name'] ?? ''));
+            $cat = filled($c['id'] ?? null) ? $cats->get((int) $c['id']) : null;
+            if ($name === '' && ! $cat) {
+                continue;
+            }
+            $values = ['name' => $name !== '' ? $name : $cat->name, 'is_active' => filter_var($c['is_active'] ?? true, FILTER_VALIDATE_BOOL), 'sort' => $i];
+            $cat ? $cat->update($values) : ExpenseCategory::create($values);
         }
 
         return redirect()->route('manage.settings.payments')->with('status', __('Bank details saved. Students see them when they pay.'));

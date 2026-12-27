@@ -163,6 +163,19 @@ Route::middleware('tenant')->group(function () {
             Route::post('classes/{offering}/students/remind', [Manage\FeeReminderController::class, 'store'])->middleware('throttle:20,1')->name('classes.students.remind');
         });
 
+        // Money out and profit: the owner and assistants with "reports".
+        Route::middleware(['auth', 'role:teacher,assistant', 'permission:reports'])->group(function () {
+            Route::get('expenses', [Manage\ExpenseController::class, 'index'])->name('expenses.index');
+            Route::post('expenses', [Manage\ExpenseController::class, 'store'])->name('expenses.store');
+            Route::put('expenses/{expense}/void', [Manage\ExpenseController::class, 'void'])->name('expenses.void');
+            Route::get('expenses/{expense}/bill', [Manage\ExpenseController::class, 'bill'])->name('expenses.bill');
+            Route::get('reports', [Manage\ReportController::class, 'index'])->name('reports.index');
+            Route::get('reports/print', [Manage\ReportController::class, 'print'])->name('reports.print');
+            Route::get('reports/excel', [Manage\ReportController::class, 'export'])->middleware('throttle:20,1')->name('reports.excel');
+            Route::post('reports/payouts/{offering}', [Manage\ReportController::class, 'payout'])->name('reports.payout');
+            Route::delete('reports/payouts/{offering}', [Manage\ReportController::class, 'unpayout'])->name('reports.unpayout');
+        });
+
         // Class extras (seminar, tute, paper): like fee options, by anyone with "payments" (a teacher: own classes).
         Route::middleware(['auth', 'role:teacher,assistant,instructor', 'permission:payments'])->scopeBindings()->group(function () {
             Route::post('classes/{offering}/items', [Manage\OfferingItemController::class, 'store'])->name('classes.items.store');

@@ -285,6 +285,15 @@ class StudentPaymentsTest extends TestCase
         $this->actingAs($kavindu)->get($this->url("pay?class={$this->chemistry->slug}"))->assertRedirect(); // nothing to pay
     }
 
+    public function test_a_slip_paid_today_in_sri_lanka_is_fine_after_midnight(): void
+    {
+        // 00:30 on 11 Feb in Colombo is still 10 Feb on the server (UTC).
+        $this->travelTo(CarbonImmutable::parse('2027-02-11 00:30', 'Asia/Colombo'));
+        $this->actingAs($this->amaya)->post($this->url('pay'), [
+            'lines' => [$this->enrolment->id => ['2027-02']], 'slip' => UploadedFile::fake()->image('slip.jpg', 600, 900), 'paid_on' => '2027-02-11',
+        ])->assertSessionHasNoErrors();
+    }
+
     public function test_the_owner_sets_up_to_two_bank_accounts(): void
     {
         $this->actingAs($this->owner)->put($this->url('manage/settings/payments'), [

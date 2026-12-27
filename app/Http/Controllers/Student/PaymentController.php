@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\Payments\Payments;
 use App\Support\CurrentStudent;
+use App\Support\Month;
 use App\Tenancy\CurrentTeacher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,7 +69,8 @@ class PaymentController extends Controller
             'items' => ['nullable', 'array', 'max:30'],
             'items.*' => ['integer'],
             'slip' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],
-            'paid_on' => ['nullable', 'date', 'before_or_equal:today', 'after:-60 days'],
+            // Sri Lanka's today (the server runs in UTC).
+            'paid_on' => ['nullable', 'date', 'before_or_equal:'.Month::today()->toDateString(), 'after:-60 days'],
             'bank_ref' => ['nullable', 'string', 'max:60'],
         ], [
             'lines.*.max' => __('Up to :max months for each class.', ['max' => Payment::MAX_MONTHS]),

@@ -165,6 +165,14 @@ Zoom links and passcodes are stored encrypted.
 - **On your own computer:** with `APP_ENV=local`, a site without keys uses `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` (and `ZOOM_WEBHOOK_SECRET`) from `.env`. Never on the server. Never commit real keys.
 - A free (Basic) Zoom account limits meetings to 40 minutes; real classes need a paid Zoom user (way 1 or 3), or one per teacher teaching at the same time (way 2).
 
+## Expenses and the money report
+
+- **Who:** the owner and assistants with the new **`reports`** permission (Teachers & staff). Institute teachers never see these pages.
+- **Teacher share** (institute classes with a teacher; the admin sets it on the class): the teacher's % of the class **fees** (not extras). A teacher cannot change their own.
+- **Expenses** (`expenses`, kinds in Settings → Payments → *Expense kinds*): date, kind, amount, cash / bank, class (optional), note, bill photo / PDF (private). An expense counts in the month of its date. **A month's expenses together cannot be more than that month's income less the teachers' shares** — the form shows what is left, and a bigger amount is refused. Voided (with a reason), never deleted; a voided expense frees its money.
+- **Money report** (`manage/reports?month=`): income **by the day it came in** (valid receipts: class fees, admission, extras, other income by kind) − teachers' shares (per class) − expenses (by kind) = profit; the last 12 months as bars; **Mark paid** per class share (`teacher_payouts`, undo allowed); Excel and PDF.
+- Dates such as "today" use Sri Lanka time (the server runs in UTC).
+
 ## Fee reminders
 
 - **From a class** (Class → Students, owner / assistants with `payments`): students who have not paid the month are ticked (not those already reminded today); **Send reminder** → edit the message → in the app (bell) and / or SMS. `{name}`, `{class}`, `{month}`, `{amount}`, `{link}` (the pay page) are filled per student. Paid, free, slip-waiting and reminded-today students are skipped. Each row shows *Reminded 10 Feb*.
