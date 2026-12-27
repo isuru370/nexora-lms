@@ -165,6 +165,14 @@ Zoom links and passcodes are stored encrypted.
 - **On your own computer:** with `APP_ENV=local`, a site without keys uses `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET` (and `ZOOM_WEBHOOK_SECRET`) from `.env`. Never on the server. Never commit real keys.
 - A free (Basic) Zoom account limits meetings to 40 minutes; real classes need a paid Zoom user (way 1 or 3), or one per teacher teaching at the same time (way 2).
 
+## Staff dashboard
+
+- **Hello** with today's date and the plan status (trial days left / paid until; owner).
+- **To do** cards that open the right page: slips to check, students who have not paid this month (a waiting slip is not counted), admission fees not paid (when on), live-class recordings to add. Nothing to do: a green "all done".
+- **This month:** active students (+ new), collected (vs last month), **class fees paid %** (students who paid / should pay), institute income and profit.
+- **Today's live classes** with *Start* (or the next one), **last 6 months** bars, **classes** (students, paid % this month, collected), **latest receipts**, **newest students**, **quick actions**.
+- Each part only for those allowed: money with `payments` / `reports`; an institute teacher sees their own classes, no money (paid % only with *see payments*), never phone numbers.
+
 ## Expenses, the teacher / institute split and the money report
 
 - **Who:** the owner and assistants with the **`reports`** permission (Teachers & staff). Institute teachers never see these pages (except *My earnings*, below).

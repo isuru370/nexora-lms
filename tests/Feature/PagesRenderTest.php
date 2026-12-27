@@ -37,7 +37,7 @@ class PagesRenderTest extends TestCase
         $this->actingAs($this->ownerOf($kasun))
             ->get($this->tenantUrl('kasun', 'manage'))
             ->assertOk()
-            ->assertSee('days left in your free trial');
+            ->assertSee('Free trial: ');
 
         $this->actingAs($this->makeSuperAdmin())
             ->get($this->centralUrl('admin'))

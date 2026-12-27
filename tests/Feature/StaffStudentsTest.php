@@ -273,7 +273,7 @@ class StaffStudentsTest extends TestCase
         $this->actingAs($this->admin)->get($this->url('students/'.$this->sid($this->amaya)))
             ->assertOk()->assertSee(Month::label(Month::current()))->assertSee('Paid')->assertSee('Edit details')->assertSee('New password link');
         $this->actingAs($this->admin)->get($this->url('students?q=Amaya'))->assertOk()->assertSee('Amaya Silva');
-        $this->actingAs($this->admin)->get($this->url(''))->assertOk()->assertSee('View all');
+        $this->actingAs($this->admin)->get($this->url(''))->assertOk()->assertSee('All students');
     }
 
     private function canWatch(User $student, Lesson $lesson): bool
