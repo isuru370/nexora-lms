@@ -33,7 +33,7 @@ class MonthProfit
             ->get(['id', 'kind', 'offering_id', 'instructor_id', 'amount', 'teacher_pct', 'teacher_amount', 'institute_amount', 'payment_line_id']);
 
         $classes = Offering::query()->whereIn('id', $splits->pluck('offering_id')->filter()->unique())->get(['id', 'title', 'instructor_id'])->keyBy('id');
-        $people = User::query()->whereIn('id', $splits->pluck('instructor_id')->filter()->unique())->get(['id', 'name'])->keyBy('id');
+        $people = User::query()->whereIn('id', $splits->pluck('instructor_id')->filter()->unique())->get(['id', 'name', 'nexora_teacher_id'])->keyBy('id');
         $payouts = TeacherPayout::query()->where('month', $month)->with('payer:id,name')->get()->keyBy('instructor_id');
         $labels = PaymentLine::query()->whereIn('id', $splits->where('kind', PaymentLine::INCOME)->pluck('payment_line_id'))->pluck('label', 'id');
 
